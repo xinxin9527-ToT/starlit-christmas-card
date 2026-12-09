@@ -133,21 +133,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     button:focus-visible, input:focus-visible, textarea:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--gold); outline-offset: 4px; }
     .card {
       position: relative; isolation: isolate; width: 100%; height: 100vh; height: 100svh; min-height: 410px; overflow: hidden;
-      background: radial-gradient(ellipse at 69% 60%, #241017 0%, #140b13 34%, #0a070d 63%, #08060a 100%);
+      background:
+        radial-gradient(ellipse 55% 32% at var(--tree-x, 70%) var(--horizon-y, 62%), #57312d4d, transparent 80%),
+        radial-gradient(ellipse 87% 38% at 55% 69%, #26202b, transparent 83%),
+        linear-gradient(180deg, #08070b 0%, #101019 57%, #0b080e 100%);
     }
     #sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-    .edge {
-      position: absolute; z-index: 2; inset: 20px; border: 1px solid #f4ccb721; pointer-events: none;
-      background: linear-gradient(var(--gold), var(--gold)) left top / 13px 1px,
-        linear-gradient(var(--gold), var(--gold)) left top / 1px 13px,
-        linear-gradient(var(--gold), var(--gold)) right top / 13px 1px,
-        linear-gradient(var(--gold), var(--gold)) right top / 1px 13px,
-        linear-gradient(var(--gold), var(--gold)) left bottom / 13px 1px,
-        linear-gradient(var(--gold), var(--gold)) left bottom / 1px 13px,
-        linear-gradient(var(--gold), var(--gold)) right bottom / 13px 1px,
-        linear-gradient(var(--gold), var(--gold)) right bottom / 1px 13px;
-      background-repeat: no-repeat;
-    }
     .top, .bottom { position: absolute; inset-inline: clamp(42px, 5.4vw, 90px); display: flex; align-items: center; justify-content: space-between; z-index: 3; }
     .top { top: max(36px, env(safe-area-inset-top)); }
     .bottom { bottom: max(36px, env(safe-area-inset-bottom)); justify-content: flex-end; }
@@ -165,13 +156,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     .motion { padding: 0; }
     .motion .play-icon, .motion[aria-pressed="true"] .pause-icon { display: none; }
     .motion[aria-pressed="true"] .play-icon { display: block; }
-    .greeting { position: absolute; top: 47%; left: clamp(65px, 10.3vw, 220px); width: 38%; transform: translateY(-50%); pointer-events: none; }
+    .greeting { position: absolute; top: 46%; left: clamp(56px, 8.8vw, 180px); width: 36%; transform: translateY(-50%); pointer-events: none; }
     .ornament { display: flex; align-items: center; gap: 9px; margin: 0 0 22px; color: var(--gold); }
     .ornament::before, .ornament::after { content: ""; width: 33px; height: 1px; background: linear-gradient(90deg, #d5a37924, #d5a379a0); }
     .ornament::after { width: 17px; transform: scaleX(-1); }
     .ornament svg { width: 12px; height: 12px; }
     h1 {
-      margin: 0; font: 500 clamp(70px, 7.75vw, 158px)/.77 "Cormorant Garamond", "Times New Roman", serif;
+      margin: 0; font: 500 clamp(62px, 6.9vw, 145px)/.77 "Cormorant Garamond", "Times New Roman", serif;
       letter-spacing: -.055em; color: #f7e5df; text-shadow: 0 3px 45px #be647938;
     }
     h1 span { display: block; margin-top: .115em; padding: 0 .115em .09em 0; font-style: italic; color: #f1c7cc; }
@@ -198,19 +189,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
     .wish-hint.lit { color: #ffe6b6; }
     @media (max-width: 900px) and (orientation: portrait) {
-      .card { min-height: max(530px, var(--content-height, 0px)); background: radial-gradient(ellipse at 50% 58%, #251119, #100911 52%, #08060b 82%); }
-      .edge { inset: 12px; }
-      .top, .bottom { inset-inline: 26px; }
-      .top { top: max(22px, env(safe-area-inset-top)); }
-      .bottom { bottom: max(28px, calc(env(safe-area-inset-bottom) + 10px)); justify-content: center; }
+      .card { min-height: max(530px, var(--content-height, 0px)); }
+      .top, .bottom { inset-inline: 21px; }
+      .top { top: max(17px, env(safe-area-inset-top)); }
+      .bottom { bottom: max(24px, calc(env(safe-area-inset-bottom) + 9px)); justify-content: center; }
       .mark { font-size: 10px; gap: 8px; }
       .mark svg { width: 14px; height: 14px; }
-      .greeting { top: clamp(76px, 12.15svh, 133px); left: 50%; width: calc(100% - 46px); transform: translateX(-50%); text-align: center; }
-      .ornament { justify-content: center; margin-bottom: 15px; }
+      .greeting { top: clamp(78px, 13svh, 152px); left: 50%; width: calc(100% - 40px); transform: translateX(-50%); text-align: center; }
+      .ornament { justify-content: center; margin-bottom: 14px; }
       .ornament::after { width: 33px; }
-      h1 { font-size: clamp(44px, 12vw, 91px); line-height: .75; }
-      h1 span { margin-top: .11em; padding-right: .06em; }
-      .greeting p { margin-top: 13px; letter-spacing: .15em; }
+      h1 { font-size: clamp(32px, 10.65vw, 74px); line-height: .95; white-space: nowrap; }
+      h1 span { display: inline; margin: 0; padding: 0 .07em 0 0; }
+      .greeting p { margin-top: 15px; letter-spacing: .15em; }
       .wish-hint { font-size: 10px; }
     }
     @media (max-height: 510px) and (orientation: landscape) {
@@ -225,7 +215,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       .control { transition: none; }
       .control:hover { transform: none; }
     }
-    .edge, .top, .bottom, .greeting, .wish-hint { opacity: var(--reveal, 0); }
+    .top, .bottom, .greeting, .wish-hint { opacity: var(--reveal, 0); }
     .greeting { translate: 0 var(--rise, 9px); }
     .bottom { gap: 8px; }
     .top:focus-within { opacity: 1; }
@@ -261,7 +251,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <body>
   <main class="card" aria-labelledby="greeting">
     <canvas id="sky" aria-hidden="true"></canvas>
-    <div class="edge" aria-hidden="true"></div>
     <header class="top">
       <div class="mark">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0c1 8 4 11 12 12-8 1-11 4-12 12C11 16 8 13 0 12 8 11 11 8 12 0Z"/></svg>
@@ -276,7 +265,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <div class="ornament" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c1 8 4 11 12 12-8 1-11 4-12 12C11 16 8 13 0 12 8 11 11 8 12 0Z"/></svg>
       </div>
-      <h1 id="greeting" lang="en">Merry<span>Christmas</span></h1>
+      <h1 id="greeting" lang="en">Merry <span>Christmas</span></h1>
       <p><span class="dedication" hidden></span><span class="message">愿你今夜有星光，来年有好事。</span></p>
     </section>
     <div class="rotate" role="slider" aria-label="旋转圣诞树" aria-describedby="tree-hint" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-disabled="true" tabindex="-1"></div>
@@ -542,7 +531,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       return points;
     }
     const crown = makeCrown();
-    let width, height, treeX, baseY, starY, treeHeight, treeRadius, quality;
+    const distantDust = Array.from({ length: 1800 }, () => ({
+      x: random() * 2 - 1, depth: random(), size: random() ** 2.5,
+      light: random(), phase: random() * TAU, warm: random() > .37,
+    }));
+    let width, height, treeX, baseY, starY, treeHeight, treeRadius, horizonY, quality;
     const introEnd = 8.05;
     let clock = preference.matches ? introEnd : 0;
     const startAngle = 2.36;
@@ -596,9 +589,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       const mobile = mobileLayout.matches;
       const greeting = document.querySelector('.greeting');
       const greetingBottom = greeting.offsetTop + greeting.offsetHeight;
+      const basePosition = mobile ? .722 : .741;
       if (mobile) {
         const minimumTree = Math.min(202, width * .49);
-        const minimumHeight = Math.ceil((greetingBottom + 39 + minimumTree + 24) / .742);
+        const minimumHeight = Math.ceil((greetingBottom + 48 + minimumTree + 24) / basePosition);
         card.style.setProperty('--content-height', `${minimumHeight}px`);
       }
       height = card.clientHeight;
@@ -606,15 +600,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(height * ratio);
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      treeX = width * (mobile ? .5 : .693);
-      baseY = height * (mobile ? .742 : .752);
-      starY = mobile ? Math.max(height * .338, greetingBottom + 39) : height * .188;
+      treeX = width * (mobile ? .5 : .704);
+      baseY = height * basePosition;
+      starY = mobile ? Math.max(height * .312, greetingBottom + 48) : height * .185;
       treeHeight = baseY - starY - Math.min(24, height * .026);
-      treeRadius = Math.min(treeHeight * .405, width * (mobile ? .35 : .19));
+      treeRadius = Math.min(treeHeight * .405, width * (mobile ? .335 : .19));
+      horizonY = baseY - Math.min(treeHeight * .28, height * .135);
       quality = Math.max(.42, Math.min(1, treeHeight / (mobile ? 455 : 430)));
-      const hintY = Math.min(baseY + Math.max(35, treeHeight * .14), height - (mobile ? 94 : 37));
+      const hintY = Math.min(baseY + Math.max(33, treeHeight * .135), height - (mobile ? 94 : 37));
       card.style.setProperty('--tree-x', `${treeX}px`);
       card.style.setProperty('--star-y', `${starY}px`);
+      card.style.setProperty('--horizon-y', `${horizonY}px`);
       card.style.setProperty('--hint-y', `${hintY}px`);
       const turnTop = starY + Math.min(32, treeHeight * .13);
       card.style.setProperty('--turn-top', `${turnTop}px`);
@@ -660,6 +656,27 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         light(x, y, foreground ? size * .78 : size, opacity * (foreground ? .7 : .6), colors[point.tone > .7 ? 2 : 1]);
       }
       if (foreground) ctx.globalCompositeOperation = 'source-over';
+    }
+
+    function drawDistantGround(amount) {
+      const portrait = mobileLayout.matches;
+      const halfWidth = Math.max(width * (portrait ? .72 : .84), treeRadius * (portrait ? 2.55 : 3.8));
+      const foregroundDepth = height - horizonY + 15;
+      const count = Math.floor(distantDust.length * Math.max(.56, quality));
+      for (let i = 0; i < count; i++) {
+        const point = distantDust[i];
+        const depth = point.depth;
+        const drift = Math.sin(clock * .22 + point.phase);
+        const x = treeX + point.x * halfWidth * (.48 + depth * .79) + drift * (2 + depth * 5);
+        if (x < -3 || x > width + 3) continue;
+        const y = horizonY + depth ** 1.78 * foregroundDepth + drift * depth * 1.8;
+        const atmosphere = ease(depth / .46) * (1 - .54 * ease((depth - .76) / .24));
+        const shimmer = .79 + .21 * Math.sin(clock * .72 + point.phase);
+        const opacity = amount * atmosphere * (.07 + point.light * (portrait ? .56 : .47)) * shimmer;
+        const size = .42 + point.size * (.45 + depth * 2.4);
+        if (point.size > .96 && depth > .75) halo(x, y, size * 7, opacity * .27);
+        light(x, y, size, opacity, point.warm ? '#eac0a5' : '#c4c8cf');
+      }
     }
 
     function drawGround(amount, rippleAge, forming) {
@@ -950,6 +967,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       }
       ctx.clearRect(0, 0, width, height);
       drawSnow(false);
+      const distanceLight = ease((clock - .24) / 1.8);
+      if (distanceLight > 0) drawDistantGround(distanceLight);
       const groundLight = ease((clock - liftStart + .87) / 1.23);
       if (groundLight > 0) {
         const forming = clock < liftStart + .30;
