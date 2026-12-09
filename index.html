@@ -329,10 +329,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
     const mobileLayout = matchMedia('(max-width: 900px) and (orientation: portrait)');
     const TAU = Math.PI * 2;
-    const elevation = 75 * Math.PI / 180;
+    const elevation = 28 * Math.PI / 180;
     const viewPitch = Math.sin(elevation);
     const viewRise = Math.cos(elevation);
     const treeProportions = 2.42;
+    const nearestCamera = 8.8;
+    const frontRadius = 1.10;
 
     // A fixed seed gives the card the same composition on every load.
     let seed = 87083;
@@ -351,7 +353,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     const liftTravel = 5.27;
     const crownTime = liftStart + liftTravel;
     const wishTravel = 1.62;
-    const spruce = ['#71928b', '#9daf9d', '#bac3a3', '#d7ceb2', '#e9debd'];
+    const spruce = ['#529277', '#76b293', '#95c7a0', '#b2d4ad', '#d4dfba'];
     const satin = ['#dc9f99', '#eab5a4', '#f3c9af', '#ffdec4', '#ffead3'];
     const gold = ['#ce9f6c', '#ebba81', '#f8d59b', '#fff0c5'];
 
@@ -604,31 +606,36 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       const greeting = document.querySelector('.greeting');
       const greetingBottom = greeting.offsetTop + greeting.offsetHeight;
       height = card.clientHeight;
-      const shortLandscape = !mobile && height <= 510;
-      treeRadius = mobile ? Math.min(width * .32, 176)
-        : Math.min(width * .196, height * (shortLandscape ? .207 : .234));
-      worldHeight = treeRadius * treeProportions;
-      cameraDistance = Math.max(780, treeRadius * 8.8);
-      const tipOffset = worldHeight * viewRise * treePerspective(0, 0) + Math.max(14, Math.min(23, treeRadius * .105));
-      const frontDepth = treeRadius * 1.10;
-      const frontOffset = frontDepth * viewPitch * treePerspective(1, frontDepth);
+      const preferredRadius = mobile ? Math.min(width * .33, 176) : Math.min(width * .195, height * .22);
+      // Bound the perspective projection before sizing the tree to the visible stage.
+      const tipPerRadius = treeProportions * viewRise * (1 + treeProportions * viewPitch / nearestCamera);
+      const frontPerRadius = frontRadius * viewPitch * (1 + frontRadius * viewRise / nearestCamera);
+      const projectedSpan = tipPerRadius + frontPerRadius;
       if (mobile) {
-        const minimumHeight = Math.ceil(greetingBottom + 52 + tipOffset + frontOffset + 106);
+        const minimumHeight = Math.ceil(greetingBottom + 38 + preferredRadius * projectedSpan * .80 + 132);
         card.style.setProperty('--content-height', `${minimumHeight}px`);
         height = card.clientHeight;
       }
+      const controlsTop = document.querySelector('.bottom').offsetTop;
+      const stageTop = mobile ? Math.max(greetingBottom + 37, height * .26) : Math.max(59, height * .135);
+      const stageBottom = Math.min(height * .86, controlsTop - 42);
+      treeRadius = Math.min(preferredRadius, Math.max(30, (stageBottom - stageTop - 23) / projectedSpan));
+      worldHeight = treeRadius * treeProportions;
+      cameraDistance = Math.max(780, treeRadius * nearestCamera);
+      const tipOffset = worldHeight * viewRise * treePerspective(0, 0) + Math.max(14, Math.min(23, treeRadius * .105));
+      const frontDepth = treeRadius * frontRadius;
+      const frontOffset = frontDepth * viewPitch * treePerspective(1, frontDepth);
       const ratio = Math.min(devicePixelRatio || 1, width <= 760 ? 1.8 : 2);
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(height * ratio);
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       treeX = width * (mobile ? .5 : .714);
-      baseY = mobile ? Math.max(height * .555, greetingBottom + 52 + tipOffset)
-        : height * (shortLandscape ? .535 : .554);
-      starY = baseY - tipOffset;
+      starY = stageTop + Math.max(0, (stageBottom - stageTop - tipOffset - frontOffset) * .5);
+      baseY = starY + tipOffset;
       horizonY = baseY - Math.min(treeRadius * 1.27, height * .28);
       quality = Math.max(.44, Math.min(1, treeRadius / (mobile ? 160 : 172)));
       const frontY = baseY + frontOffset;
-      const hintLimit = document.querySelector('.bottom').offsetTop - 16;
+      const hintLimit = controlsTop - 16;
       const hintY = Math.min(frontY + 26, hintLimit);
       card.style.setProperty('--tree-x', `${treeX}px`);
       card.style.setProperty('--star-y', `${starY}px`);
