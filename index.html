@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#09070c">
   <meta name="share-url" content="https://xinxin9527-tot.github.io/starlit-christmas-card/">
-  <meta name="description" content="星尘聚成一棵挂满红金吊饰的圣诞树。拨动松枝寻找雪花，点亮树顶许下愿望。">
+  <meta name="description" content="散落的星尘旋成圣诞树，一束金光从树尖落到雪地。转动树身寻找雪花，轻点星顶许愿。">
   <meta property="og:title" content="Merry Christmas · 星光圣诞">
   <meta property="og:description" content="愿你今夜有星光，来年有好事。">
   <title>Merry Christmas · 星光圣诞</title>
@@ -353,61 +353,75 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         drift: random(), spread: Math.sqrt(random()), altitude: random() };
     }
 
-    const ribbons = Array.from({ length: 2700 }, () => ({
-      ...particle(), height: Math.pow(random(), .73), angle: (random() - .5) * .24,
-      depth: (random() - .5) * .08, offset: (random() + random() - 1) * .052,
-    }));
-    const ribbonCore = Array.from({ length: 1900 }, () => ({
-      ...particle(), height: random(), angle: (random() - .5) * .11,
-      depth: (random() - .5) * .034, offset: (random() + random() - 1) * .018,
-    }));
-    // A whorl is a ring of branches growing from roughly the same height on the trunk.
-    const whorls = [.09, .17, .26, .36, .47, .59, .72, .845, .97];
-    const boughs = [];
-    function addBough(x, z, t, tipX, tipZ, tipT, width, bank, whorl) {
-      const dx = tipX - x, dz = tipZ - z;
-      const length = Math.hypot(dx, dz);
-      boughs.push({ x, z, t, dx, dz, dt: tipT - t, length, width, bank,
-        midX: x + dx * .62, midZ: z + dz * .62, whorl,
-        texture: Math.floor(random() * 6) });
+    // Heights run from the crown (0) to the hem (1). Every part shares this clock.
+    const cascadeStart = 1.76;
+    const cascadeTravel = 5.78;
+    const landing = cascadeStart + cascadeTravel;
+    const wishTravel = 1.52;
+    const spruce = ['#649c9f', '#84bcb4', '#a4d4c5', '#bfddd1', '#d6e9d9'];
+    const satin = ['#ce91a2', '#e9abbc', '#f1c2c5', '#ffdad0', '#ffe6d5'];
+    const gold = ['#c99d7a', '#e8b991', '#f8d5a4', '#ffebc3'];
+
+    function ribbonAngle(t) { return t * TAU * 4.05 + .18 * Math.sin(t * TAU + .4); }
+    function ribbonRadius(t) { return t ** .91 * (1.04 + .025 * Math.sin(t * TAU * 2)); }
+
+    function treeMote(t, x, z, color, frost = false) {
+      const p = particle();
+      return { ...p, height: t, x, z, radius: Math.hypot(x, z), color, frost, grain: p.size ** 2.5 };
     }
-    for (let level = 0; level < whorls.length; level++) {
-      const whorl = whorls[level];
-      const count = 6 + Math.round(whorl * 9);
+
+    // Sample little fans of needles in open space. Only their individual grains are painted.
+    const boughs = [];
+    for (const [level, t] of [.092, .19, .296, .409, .528, .65, .771, .877, .977].entries()) {
+      const count = 6 + Math.round(t * 8);
       for (let i = 0; i < count; i++) {
-        const heading = i * TAU / count + level * 2.4 + (random() - .5) * .18;
-        const radius = Math.pow(whorl, .83) * (.99 + random() * .13);
-        const tipT = whorl + (random() - .5) * .036 * Math.sqrt(whorl);
-        const rootT = tipT - (.026 + .16 * whorl) * (.83 + random() * .27);
-        const dx = Math.sin(heading), dz = Math.cos(heading);
-        const x = dx * radius * .08, z = dz * radius * .08;
-        const tipX = radius * dx, tipZ = radius * dz;
-        addBough(x, z, rootT, tipX, tipZ, tipT, .94, (random() - .5) * .34, whorl);
-        for (const side of [-1, 1]) {
-          const along = .33 + random() * .20;
-          const angle = heading + side * (.55 + random() * .26);
-          const length = radius * (.38 + random() * .12);
-          const startX = x + (tipX - x) * along, startZ = z + (tipZ - z) * along;
-          const t = rootT + (tipT - rootT) * along;
-          addBough(startX, startZ, t, startX + Math.sin(angle) * length,
-            startZ + Math.cos(angle) * length, t + (tipT - rootT) * (.25 + random() * .27),
-            .88, side * (.17 + random() * .22), whorl);
-        }
+        const angle = i * TAU / count + level * 2.4 + (random() - .5) * .29;
+        boughs.push({ t: t + (random() - .5) * .032, radius: t ** .84 * (.96 + random() * .16),
+          angle, halfWidth: Math.PI / count, sin: Math.sin(angle), cos: Math.cos(angle), bend: (random() - .5) * .29,
+          fall: (.028 + t * .146) * (.88 + random() * .24) });
       }
     }
-    const branches = Array.from({ length: 2700 }, () => {
-      const bough = boughs[Math.floor(random() * boughs.length)];
-      const along = Math.sqrt(random());
-      const across = (random() - .5) * .41 * Math.sin(along * Math.PI);
-      const x = bough.x + bough.dx * along + bough.dz * across;
-      const z = bough.z + bough.dz * along - bough.dx * across;
-      return { ...particle(), height: bough.t + bough.dt * along, angle: Math.atan2(x, z),
-        radius: Math.hypot(x, z) };
+    const branches = Array.from({ length: 4950 }, () => {
+      const b = boughs[Math.floor(random() * boughs.length)];
+      if (random() < .23) {
+        const side = random() + random() - 1;
+        const angle = b.angle + side * b.halfWidth;
+        const radius = b.radius * (.97 - .16 * side * side + (random() - .5) * .083);
+        const t = b.t - b.fall * (.04 + .24 * side * side) + (random() - .5) * .013;
+        const color = random() < .24 ? '#f2d7b6' : '#b9e2d1';
+        return treeMote(t, radius * Math.sin(angle), radius * Math.cos(angle), color, true);
+      }
+      const root = .06 + (Math.floor(random() * 11) + random() * .42) * .083;
+      const tip = Math.sqrt(random());
+      const side = random() < .5 ? -1 : 1;
+      const u = root + (1 - root) * tip * .53;
+      const fan = (side * tip * .21 + b.bend) * Math.sin(u * Math.PI) + (random() - .5) * .021;
+      const radius = b.radius * (.05 + .95 * u);
+      const across = b.radius * fan;
+      const t = b.t - b.fall * (1 - u) + Math.sin(u * Math.PI) * b.fall * .19
+        - tip * tip * b.fall * .12 + (random() - .5) * .009;
+      const frost = u > .64 && tip > .63 && random() < .58;
+      const color = frost ? (random() < .29 ? '#f2d7af' : '#c8e8dd') : spruce[Math.floor(random() * spruce.length)];
+      return treeMote(t, radius * b.sin + across * b.cos, radius * b.cos - across * b.sin, color, frost);
     });
-    const ground = Array.from({ length: 3750 }, () => ({
+    function makeRibbonPoint(filament) {
+      const t = random() ** .77;
+      const cross = random() + random() - 1;
+      const angle = ribbonAngle(t) + (filament ? .23 : 0) + cross * (filament ? .055 : .21);
+      const r = ribbonRadius(t) * ((filament ? 1.04 : 1) + (random() - .5) * (filament ? .024 : .078));
+      const y = t + cross * (.25 + t * .75) * (filament ? .008 : .031) - (filament ? .009 * t : 0);
+      const palette = filament ? gold : satin;
+      return treeMote(y, r * Math.sin(angle), r * Math.cos(angle), palette[Math.floor(random() * palette.length)]);
+    }
+    const ribbons = Array.from({ length: 2400 }, () => makeRibbonPoint(false));
+    const ribbonCore = Array.from({ length: 1180 }, () => makeRibbonPoint(true));
+    const ground = Array.from({ length: 2600 }, () => ({
       ...particle(), angle: random() * TAU, radius: .22 + 2.75 * Math.pow(random(), .73),
     }));
-    const snow = Array.from({ length: 650 }, () => ({
+    const ripple = Array.from({ length: 235 }, (_, i) => ({
+      angle: TAU * (i + random()) / 235, offset: (random() + random() - 1) * .065, size: .42 + random() ** 2,
+    }));
+    const snow = Array.from({ length: 430 }, () => ({
       ...particle(), x: random(), y: random(), speed: .009 + random() * .035,
     }));
     const sparks = Array.from({ length: 120 }, () => ({
@@ -442,7 +456,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     const crystal = makeCrystal();
     // These are actual ribbon particles. Retain just their recent on-screen positions.
     const leaders = new Map();
-    for (let i = 48; i < 1500; i += 113) leaders.set(ribbonCore[i], []);
+    for (let i = 48; i < ribbonCore.length; i += 103) leaders.set(ribbonCore[i], []);
 
     function makeGlow() {
       const sprite = document.createElement('canvas');
@@ -461,121 +475,71 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
     const glow = makeGlow();
     const colors = ['#f0b4c9', '#ffe2e3', '#fbd1b0', '#fff2e7'];
-    const firDust = ['#77afa4', '#a0c9b8', '#d7e8d7', '#8faead'];
-    const ribbonTurns = 4.1;
-
-    // A transparent side-facing sprig. Its two axes are projected independently when it turns.
-    function paintSprig(index) {
-      const sprite = document.createElement('canvas');
-      sprite.width = 256;
-      sprite.height = 144;
-      const brush = sprite.getContext('2d');
-      const spine = u => 70 + 17 * Math.sin(u * Math.PI) - 20 * u * u;
-      const needles = index < 2
-        ? ['#0d302a', '#174335', '#245644', '#3d745c', '#63917a']
-        : ['#143a30', '#225341', '#326c53', '#527f69', '#81a38b'];
-      brush.lineCap = 'round';
-      brush.lineWidth = 2.3;
-      brush.strokeStyle = '#43614d';
-      brush.beginPath();
-      brush.moveTo(0, spine(0));
-      for (let i = 1; i <= 20; i++) brush.lineTo(250 * i / 20, spine(i / 20));
-      brush.stroke();
-      for (let i = 0; i < 41; i++) {
-        const u = (i + random() * .5) / 42;
-        const x = u * 250, y = spine(u);
-        const fan = (Math.sin(Math.PI * u) ** .58 * 42 + (1 - u) * 17 + 3) * (.8 + .22 * random());
-        for (const side of [-1, 1]) {
-          const tipX = Math.min(254, x + fan * (.33 + random() * .57));
-          const tipY = y + side * fan * (.67 + random() * .42);
-          brush.strokeStyle = needles[1 + (i + index) % 3];
-          brush.lineWidth = 1.65;
-          brush.beginPath();
-          brush.moveTo(x, y);
-          brush.quadraticCurveTo(x + 4, (y + tipY) * .5, tipX, tipY);
-          brush.stroke();
-          for (let j = 0; j < 6; j++) {
-            const v = (j + .5) / 7;
-            const sx = x + (tipX - x) * v, sy = y + (tipY - y) * v;
-            const tip = (1 - v * .65) * (3 + random() * 7);
-            brush.strokeStyle = needles[Math.floor(random() * needles.length)];
-            brush.lineWidth = 1 + random() * 1.45;
-            brush.beginPath();
-            brush.moveTo(sx, sy);
-            brush.lineTo(sx + tip, sy + side * (.33 + random() * .73) * tip);
-            brush.stroke();
-          }
-          if (side < 0 && random() < .61) {
-            brush.fillStyle = random() > .48 ? '#d2e0c9' : '#92b4a5';
-            brush.fillRect(tipX - 1, tipY, 1.1 + random() * 2.3, 1.1 + random());
-          }
+    // A hanging ornament is a hollow cage of beads. Store its meridians in 3D so
+    // rotating the tree also turns the highlights and the open spaces between them.
+    function makePendant(drop) {
+      const beads = [];
+      function bead(latitude, longitude, trim = false) {
+        const width = Math.sin(latitude) ** (drop ? 1.45 : 1);
+        beads.push({ x: width * Math.sin(longitude), z: width * Math.cos(longitude),
+          y: -Math.cos(latitude) * (drop ? 1.26 : 1), size: .58 + random() * .60, trim });
+      }
+      for (let rib = 0; rib < 7; rib++) {
+        for (let row = 1; row < 11; row++) {
+          const latitude = Math.PI * row / 11;
+          bead(latitude, rib * TAU / 7 + (drop ? Math.cos(latitude) * .34 : 0));
         }
       }
-      return sprite;
-    }
-    const sprigs = Array.from({ length: 6 }, (_, i) => paintSprig(i));
-
-    function paintBauble(palette, fluted) {
-      const sprite = document.createElement('canvas');
-      sprite.width = 88; sprite.height = 108;
-      const b = sprite.getContext('2d');
-      const [highlight, bright, mid, shade, rim] = palette;
-      // Crown and eyelet stay above the glass even on the elongated drop.
-      b.strokeStyle = '#d5ad73'; b.lineWidth = 2;
-      b.beginPath(); b.ellipse(44, 13, 4, 6, 0, 0, TAU); b.stroke();
-      const cap = b.createLinearGradient(34, 0, 53, 0);
-      cap.addColorStop(0, '#77502e'); cap.addColorStop(.4, '#ffdf9e'); cap.addColorStop(1, '#986943');
-      b.fillStyle = cap; b.fillRect(36, 17, 16, 8);
-      b.save();
-      b.beginPath();
-      if (fluted) {
-        b.moveTo(44, 23);
-        b.bezierCurveTo(33, 37, 9, 42, 13, 65);
-        b.bezierCurveTo(15, 81, 36, 90, 44, 101);
-        b.bezierCurveTo(52, 90, 73, 81, 75, 65);
-        b.bezierCurveTo(79, 42, 55, 37, 44, 23);
-      } else b.arc(44, 58, 34, 0, TAU);
-      b.closePath(); b.clip();
-      const glass = b.createRadialGradient(31, 40, 1, 48, 61, 44);
-      glass.addColorStop(0, highlight); glass.addColorStop(.18, bright); glass.addColorStop(.48, mid);
-      glass.addColorStop(.83, shade); glass.addColorStop(1, rim);
-      b.fillStyle = glass; b.fillRect(0, 20, 88, 88);
-      if (fluted) {
-        b.strokeStyle = rim; b.globalAlpha = .62; b.lineWidth = 1.55;
-        for (const spread of [-36, -17, 13, 33]) {
-          b.beginPath(); b.moveTo(44, 23); b.bezierCurveTo(44 + spread * .27, 46, 44 + spread * 1.35, 67, 44, 101); b.stroke();
-        }
-      } else {
-        b.strokeStyle = rim; b.lineWidth = 2; b.globalAlpha = .79;
-        b.beginPath(); b.moveTo(9, 64); b.bezierCurveTo(29, 76, 59, 74, 79, 60); b.stroke();
-        b.lineWidth = 1.1; b.beginPath(); b.moveTo(10, 68); b.bezierCurveTo(32, 80, 61, 77, 79, 64); b.stroke();
+      for (let i = 0; i < 28; i++) {
+        const longitude = TAU * i / 28;
+        bead(Math.PI * .52 + .16 * Math.sin(longitude * (drop ? 2 : 3)), longitude, true);
       }
-      b.globalAlpha = .94; b.fillStyle = '#fff4d7';
-      b.beginPath(); b.ellipse(30, 41, 5.5, 2.6, -.64, 0, TAU); b.fill();
-      b.globalAlpha = .62; b.fillStyle = bright;
-      b.beginPath(); b.ellipse(59, 69, 2, 6, .55, 0, TAU); b.fill();
-      b.restore();
-      return sprite;
+      for (let i = 0; i < 5; i++) beads.push({ x: 0, z: 0, y: -(drop ? 1.26 : 1) - i * .16, size: i ? .62 : 1.3, trim: true });
+      return beads;
     }
-    const ruby = ['#fff1d0', '#ff9e8d', '#c43c4e', '#4e142a', '#df9f87'];
-    const honey = ['#fff8d9', '#ffe5a8', '#c7904c', '#65412b', '#f4d28f'];
-    const trinkets = [paintBauble(ruby, false), paintBauble(honey, false), paintBauble(ruby, true), paintBauble(honey, true)];
+    const pendantShapes = [makePendant(false), makePendant(true)];
     const ornaments = [];
-    const dressLevels = [.21, .34, .48, .62, .775, .92];
-    for (let level = 0; level < dressLevels.length; level++) {
-      const count = 2 + Math.floor(level * .85);
+    for (const [level, height] of [.24, .405, .565, .727, .90].entries()) {
+      const count = 2 + Math.floor(level / 2);
       for (let i = 0; i < count; i++) {
-        const t = dressLevels[level] + (random() - .5) * .044;
-        ornaments.push({ t, angle: i * TAU / count + level * 2.31 + (random() - .5) * .35,
-          radius: Math.pow(t, .9) * (.95 + .10 * random()), type: (level + i * 3) % 4,
-          scale: (.52 + .48 * Math.sqrt(t)) * (.82 + .27 * random()), phase: random() * TAU });
+        const t = height + (random() - .5) * .035;
+        ornaments.push({ t, angle: i * TAU / count + level * 2.42 + .48 + (random() - .5) * .24,
+          radius: t ** .86 * (.94 + random() * .07), drop: (level + i) % 2,
+          ruby: (level + 2 * i) % 3 !== 1, scale: (.7 + .32 * Math.sqrt(t)) * (.92 + .14 * random()), phase: random() * TAU });
       }
     }
-    const bulbs = Array.from({ length: 56 }, (_, i) => {
-      const t = .062 + .929 * Math.sqrt((i + .5) / 56);
-      return { t, angle: t * TAU * ribbonTurns, radius: Math.pow(t, .93) * 1.06, phase: random() * TAU,
-        scale: .59 + random() * .64 };
+    const bulbs = Array.from({ length: 38 }, (_, i) => {
+      const t = .026 + .955 * Math.sqrt((i + .4) / 38);
+      return { t, angle: ribbonAngle(t) + .23, radius: ribbonRadius(t) * 1.04,
+        phase: random() * TAU, scale: .63 + random() * .67 };
     });
+
+    function makeCrown() {
+      const points = [];
+      const corners = Array.from({ length: 10 }, (_, i) => {
+        const angle = i * Math.PI / 5 - Math.PI / 2;
+        const radius = i % 2 ? .455 : 1;
+        return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
+      });
+      function add(x, y, brightness) { points.push({ ...particle(), x, y, brightness }); }
+      for (let i = 0; i < corners.length; i++) {
+        const a = corners[i], b = corners[(i + 1) % 10];
+        for (let j = 0; j < 13; j++) {
+          const t = j / 13;
+          add(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, .92);
+        }
+        for (let j = 1; j <= (i % 2 ? 5 : 10); j++) {
+          const t = j / (i % 2 ? 6 : 11);
+          add(a.x * t, a.y * t, i % 2 ? .45 : .76);
+        }
+        for (let j = 0; j < 9; j++) {
+          const t = random(), r = Math.sqrt(random());
+          add((a.x * t + b.x * (1 - t)) * r, (a.y * t + b.y * (1 - t)) * r, .27 + .37 * random());
+        }
+      }
+      return points;
+    }
+    const crown = makeCrown();
     let width, height, treeX, baseY, starY, treeHeight, treeRadius, quality;
     const introEnd = 9;
     let clock = preference.matches ? introEnd : 0;
@@ -640,12 +604,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(height * ratio);
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      quality = width <= 520 ? .72 : 1;
       treeX = width * (mobile ? .5 : .693);
       baseY = height * (mobile ? .742 : .752);
       starY = mobile ? Math.max(height * .338, greetingBottom + 39) : height * .188;
       treeHeight = baseY - starY - Math.min(24, height * .026);
       treeRadius = Math.min(treeHeight * .405, width * (mobile ? .35 : .19));
+      quality = Math.max(.42, Math.min(1, treeHeight / (mobile ? 455 : 430)));
       const hintY = Math.min(baseY + Math.max(35, treeHeight * .14), height - (mobile ? 94 : 37));
       card.style.setProperty('--tree-x', `${treeX}px`);
       card.style.setProperty('--star-y', `${starY}px`);
@@ -669,7 +633,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
 
     function halo(x, y, size, opacity) {
-      ctx.globalAlpha = opacity;
+      ctx.globalAlpha = Math.min(1, opacity);
       ctx.drawImage(glow, x - size / 2, y - size / 2, size, size);
     }
 
@@ -688,7 +652,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           x += influence * (wind.dx - dy * .65);
           y += influence * (wind.dy + dx * .65);
         }
-        const opacity = shimmer(point, .72) * (.15 + point.light * .55);
+        const opacity = shimmer(point, .72) * (.13 + point.light * .49);
         const size = .55 + point.size ** 3 * 2.25;
         if (foreground) halo(x, y, size * 7, opacity * .27);
         light(x, y, foreground ? size * .78 : size, opacity * (foreground ? .7 : .6), colors[point.tone > .7 ? 2 : 1]);
@@ -696,73 +660,61 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       if (foreground) ctx.globalCompositeOperation = 'source-over';
     }
 
-    function drawGround(amount) {
+    function drawGround(amount, rippleAge) {
+      const centerY = baseY + treeRadius * .23;
       ctx.save();
-      ctx.translate(treeX, baseY + treeRadius * .25);
-      ctx.scale(1, .43);
-      const spread = treeRadius * 3.1;
+      ctx.translate(treeX, centerY);
+      ctx.scale(1, .36);
+      const spread = treeRadius * 2.85;
       const mist = ctx.createRadialGradient(0, 0, 0, 0, 0, spread);
-      mist.addColorStop(0, '#bd698616');
-      mist.addColorStop(.45, '#b5686826');
-      mist.addColorStop(1, '#a6675600');
+      mist.addColorStop(0, '#c57b801c');
+      mist.addColorStop(.48, '#ac716617');
+      mist.addColorStop(1, '#94585c00');
       ctx.fillStyle = mist;
       ctx.globalAlpha = amount;
       ctx.fillRect(-spread, -spread, spread * 2, spread * 2);
       ctx.restore();
 
+      const progress = Math.min(1, Math.max(0, rippleAge / 1.56));
+      const waveRadius = .12 + 2.19 * (1 - (1 - progress) ** 1.65);
+      const strength = ease(progress / .12) * (1 - ease((progress - .18) / .82));
       for (let i = 0, count = Math.floor(ground.length * quality); i < count; i++) {
         const point = ground[i];
-        const angle = point.angle + clock * .065;
+        const angle = point.angle + clock * .043;
         const distance = point.radius * treeRadius;
         const z = Math.cos(angle) * distance;
         const perspective = 1 + z / Math.max(960, treeRadius * 8);
         const x = treeX + Math.sin(angle) * distance * perspective;
-        const y = baseY + treeRadius * .23 + z * .43 * perspective;
+        const y = centerY + z * .36 * perspective;
         if (x < 0 || x > width || y > height) continue;
         const fade = Math.max(0, 1 - (point.radius / 3.1) ** 1.8);
-        const wishWave = Math.max(0, 1 - Math.abs(point.radius - (clock - wishTime - .94) * 2.15) / .17);
-        const opacity = amount * fade * (.13 + point.light * .55) * shimmer(point, .72)
-          * (.5 + .5 * ease(point.radius - .35)) + wishWave * .84 * fade;
-        const size = (.56 + point.size ** 3 * 1.65) * perspective;
-        if (point.size > .987) halo(x, y, size * 7, opacity * .47);
-        light(x, y, size, opacity, wishWave > .3 ? '#ffe3a0' : colors[point.tone > .38 ? 2 : 0]);
+        const wave = strength * Math.max(0, 1 - Math.abs(point.radius - waveRadius) / .16);
+        const opacity = amount * fade * (.08 + point.light * .47) * shimmer(point, .72) + wave * .68;
+        const size = (.54 + point.size ** 3 * 1.44) * perspective;
+        if (point.size > .987) halo(x, y, size * 7, opacity * .44);
+        light(x, y, size, opacity, wave > .24 ? '#ffe2ad' : colors[point.tone > .38 ? 2 : 0]);
+      }
+      if (!strength) return;
+      for (const grain of ripple) {
+        const radius = (waveRadius + grain.offset) * treeRadius;
+        const z = radius * Math.cos(grain.angle);
+        const p = 1 + z / Math.max(960, treeRadius * 8);
+        light(treeX + radius * Math.sin(grain.angle) * p, centerY + z * .36 * p,
+          grain.size * (1 + .24 * strength), strength * (.25 + grain.size * .41), '#ffe3b4');
       }
     }
 
-    function drawBoughs() {
-      const sin = Math.sin(rotation), cos = Math.cos(rotation);
-      const camera = Math.max(640, treeRadius * 5.5);
-      for (const b of boughs) b.depth = b.midZ * cos - b.midX * sin;
-      boughs.sort((a, b) => a.depth - b.depth);
-      ctx.save();
-      const view = ctx.getTransform();
-      for (const b of boughs) {
-        const gather = clock >= 7.5 ? 1 : ease((clock - 2.3 - 2.55 * (1 - b.whorl)) / 2.55);
-        if (!gather) continue;
-        const sweep = (1 - gather) * .95;
-        const bs = gather === 1 ? sin : Math.sin(rotation + sweep);
-        const bc = gather === 1 ? cos : Math.cos(rotation + sweep);
-        const depth = (b.z * bc - b.x * bs) * treeRadius;
-        const p = 1 + depth / camera;
-        const x = treeX + (b.x * bc + b.z * bs) * treeRadius * p;
-        const y = baseY - (1 - b.t) * treeHeight + depth * .24;
-        const radialX = b.dx * bc + b.dz * bs;
-        const radialZ = b.dz * bc - b.dx * bs;
-        const growth = .3 + gather * .7;
-        const tipDepth = depth + radialZ * treeRadius * growth;
-        const tx = treeX + ((b.x * bc + b.z * bs) + radialX * growth) * treeRadius * (1 + tipDepth / camera);
-        const ty = y + (b.dt * treeHeight + radialZ * treeRadius * .24) * growth;
-        const crossX = radialZ * treeRadius * b.width * p * growth;
-        const crossY = (-radialX * .24 + b.length * b.bank) * treeRadius * b.width * growth;
-        const xx = (tx - x) / 250, xy = (ty - y) / 250;
-        const yx = crossX / 250, yy = crossY / 250;
-        ctx.setTransform(view.a * xx, view.d * xy, view.a * yx, view.d * yy,
-          view.a * (x - yx * 70), view.d * (y - yy * 70));
-        const facing = .5 + .5 * b.depth / Math.max(.1, b.whorl);
-        ctx.globalAlpha = gather * (.6 + Math.min(1, Math.max(0, facing)) * .4);
-        ctx.drawImage(sprigs[b.texture], 0, 0);
+    // Small diffraction points appear only on a few grains as they catch the light.
+    function glint(x, y, radius, power) {
+      for (let i = 1; i <= 4; i++) {
+        const offset = radius * i / 4;
+        const size = Math.max(.48, radius * .15 * (1 - i / 7));
+        const alpha = power * (1 - i / 5);
+        light(x - offset, y, size, alpha, '#ffe7c6');
+        light(x + offset, y, size, alpha, '#ffe7c6');
+        light(x, y - offset * 1.24, size, alpha, '#fff0d7');
+        light(x, y + offset * 1.24, size, alpha, '#fff0d7');
       }
-      ctx.restore();
     }
 
     function drawDressings(front) {
@@ -770,85 +722,116 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       for (const o of ornaments) {
         const heading = rotation + o.angle, near = Math.cos(heading);
         if ((near >= 0) !== front) continue;
-        const gather = ease((clock - 4.05 - (1 - o.t) * 2.18 - .12 * Math.sin(o.phase)) / 1.24);
+        const age = clock - cascadeStart - o.t * cascadeTravel;
+        const gather = ease((age - .12) / .84);
         if (!gather) continue;
-        const radius = treeRadius * o.radius;
-        const depth = near * radius;
-        const p = 1 + depth / camera;
-        const x = treeX + Math.sin(heading) * radius * p;
-        const y = baseY - (1 - o.t) * treeHeight + depth * .24 - (1 - gather) * treeHeight * .04;
-        const size = Math.max(4.5, Math.min(18, treeHeight * .0235)) * o.scale * p * (.4 + gather * .6);
-        const thread = size * (.5 + (1 + Math.sin(o.phase)) * .23);
-        const sway = Math.sin(clock * 1.3 + o.phase) * size * .11;
-        ctx.lineWidth = Math.max(.6, size * .083); ctx.strokeStyle = '#e3be81';
-        ctx.globalAlpha = gather * (front ? .72 : .32);
-        ctx.beginPath(); ctx.moveTo(x, y - thread); ctx.lineTo(x + sway, y + size * .11); ctx.stroke();
-        ctx.globalAlpha = gather * (front ? .99 : .52);
-        ctx.drawImage(trinkets[o.type], x + sway - size * 1.25, y - size * .15, size * 2.5, size * 3.07);
+        const depth = treeRadius * o.radius * near, p = 1 + depth / camera;
+        const x = treeX + Math.sin(heading) * treeRadius * o.radius * p;
+        const y = baseY - (1 - o.t) * treeHeight + depth * .22;
+        const size = Math.max(3.6, Math.min(15, treeHeight * .026)) * o.scale * p;
+        const swing = Math.sin(clock * .98 + o.phase) * .055;
+        const theta = rotation + o.phase + (1 - gather) * 1.7;
+        const sin = Math.sin(theta), cos = Math.cos(theta);
+        const wave = Math.max(0, 1 - Math.abs((clock - wishTime) / wishTravel - o.t) / .12);
+        const opacity = gather * (.38 + .62 * (.5 + .5 * near)) * (1 + wave * .60);
+        for (const bead of pendantShapes[o.drop]) {
+          const face = .5 + .5 * (bead.z * cos - bead.x * sin);
+          const orbit = 1 + (1 - gather) * 1.15;
+          const bx = x + size * ((bead.x * cos + bead.z * sin) * orbit + swing * (1.5 + bead.y));
+          const by = y + size * (bead.y * orbit + (1 - gather) * .64);
+          const color = bead.trim ? '#ffe5ac' : o.ruby ? (face > .68 ? '#ffb5be' : '#e37594') : (face > .68 ? '#ffebc0' : '#e8ac68');
+          const grain = Math.max(.65, size * .15) * bead.size * (.85 + face * .35);
+          light(bx, by, grain, opacity * (.39 + face * .68), color);
+        }
+        const glimmer = shimmer(o, 1.08);
+        halo(x - size * .31, y - size * .56, size * 1.45, opacity * glimmer * .48);
+        if (front && glimmer > .86) glint(x - size * .31, y - size * .56, size * .46, opacity * glimmer * .67);
       }
       for (const bulb of bulbs) {
         const angle = rotation + bulb.angle, near = Math.cos(angle);
         if ((near >= 0) !== front) continue;
-        const gather = ease((clock - 3.75 - (1 - bulb.t) * 2.45) / 1.25);
+        const age = clock - cascadeStart - bulb.t * cascadeTravel;
+        const gather = ease((age + .08) / .52);
         if (!gather) continue;
         const radius = treeRadius * bulb.radius, depth = near * radius;
         const x = treeX + Math.sin(angle) * radius * (1 + depth / camera);
-        const y = baseY - (1 - bulb.t) * treeHeight + depth * .24;
-        const beat = .77 + .23 * Math.sin(clock * 1.8 + bulb.phase);
-        const pulse = Math.max(0, 1 - Math.abs(clock - wishTime - bulb.t) / .23);
-        const size = Math.max(1.1, Math.min(3.3, treeHeight * .006)) * bulb.scale * (1 + pulse * .45);
-        const opacity = gather * (front ? 1 : .47);
-        halo(x, y, size * (12 + 6 * pulse), opacity * beat * .96);
-        ctx.globalAlpha = opacity * beat; ctx.fillStyle = '#ffd196';
-        ctx.beginPath(); ctx.arc(x, y, size * 1.18, 0, TAU); ctx.fill();
-        light(x - size * .10, y - size * .10, size * 1.18, opacity, '#fffbe4');
+        const y = baseY - (1 - bulb.t + .009 * bulb.t) * treeHeight + depth * .22;
+        const pulse = Math.max(0, 1 - Math.abs((clock - wishTime) / wishTravel - bulb.t) / .12);
+        const size = Math.max(.9, Math.min(2.65, treeHeight * .0053)) * bulb.scale;
+        const opacity = gather * (.28 + .72 * (.5 + near * .5)) * (.64 + .36 * shimmer(bulb, 1.45));
+        halo(x, y, size * (11 + 4 * pulse), opacity * (.76 + pulse * .24));
+        light(x, y, size * 1.2, opacity, '#ffe9bd');
+        if (front && bulb.scale > 1.03) glint(x, y, size * (2.5 + pulse), opacity * .74);
       }
     }
 
-    function drawTree(points, ribbon, core = false) {
-      const wishAge = clock - wishTime;
+    function drawTree(points, ribbon, filament = false) {
+      const sin = Math.sin(rotation), cos = Math.cos(rotation);
+      const camera = Math.max(640, treeRadius * 5.5);
+      const screenScale = Math.max(.62, Math.min(1.2, treeHeight / 455));
+      const settled = clock >= landing + 1.12;
+      const wishFront = (clock - wishTime) / wishTravel;
       for (let i = 0, count = Math.floor(points.length * quality); i < count; i++) {
-        const point = points[i];
-        const t = point.height;
-        const taper = ribbon ? Math.pow(t, .93) : point.radius;
-        // Lower branches settle first. Each mote loses its own orbit as it joins the helix.
-        const joined = clock >= 7.5 ? 1 : ease((clock - .8 - (1 - t) * 2.65 - point.drift * .95) / 3.05);
+        const point = points[i], t = point.height;
+        const age = clock - cascadeStart - t * cascadeTravel;
+        const joined = settled ? 1 : ease((age + .99 - point.drift * .37) / 1.28);
         const free = 1 - joined;
-        const angle = rotation + point.angle + (ribbon ? t * TAU * ribbonTurns : 0);
-        const radius = treeRadius * taper * (ribbon ? 1.055 + point.depth : 1);
-        const near = Math.cos(angle);
-        const depth = near * radius;
-        const perspective = 1 + depth / Math.max(640, treeRadius * 5.5);
-        let x = treeX + Math.sin(angle) * radius * perspective;
-        const flutter = ribbon ? point.offset * (.27 + taper * .48) : Math.sin(point.phase + clock * .8) * .0025;
-        let y = baseY - (1 - t + flutter) * treeHeight + depth * .24;
+        const localZ = point.z * cos - point.x * sin;
+        const depth = localZ * treeRadius, p = 1 + depth / camera;
+        const face = .5 + .5 * localZ / Math.max(.001, point.radius);
+        let x = treeX + (point.x * cos + point.z * sin) * treeRadius * p;
+        let y = baseY - (1 - t) * treeHeight + depth * .22;
         if (free > 0) {
-          const orbit = point.phase + clock * (.18 + point.drift * .17) + joined * 3.8;
+          // Motes keep moving tangentially as the spiral contracts around their destinations.
+          const orbit = point.phase + clock * (.18 + point.drift * .17) + joined * 3.82;
           const reach = point.spread * (.68 + .22 * point.drift);
           const sourceX = width * .5 + Math.cos(orbit) * width * reach;
           const sourceY = height * (point.altitude * 1.36 - .18) + Math.sin(orbit) * height * reach * .23;
           x += (sourceX - x) * free;
           y += (sourceY - y) * free;
         }
-        const face = (near + 1) * .5;
-        const size = ((core ? .85 : .6) + point.size ** 2.5 * (ribbon ? 1.95 : 1.42)) * perspective
-          * (1 + joined * (face - .45) * .45);
-        const facing = 1 + joined * ((ribbon ? .11 + .94 * face : .30 + .70 * face) - 1);
-        const ignition = Math.max(0, 1 - Math.abs(clock - 7.1 - t * .99) / .34);
-        const wishWave = ribbon && wishAge < 1.55 ? Math.max(0, 1 - Math.abs(wishAge - t * 1.02) / .16) : 0;
-        const opacity = (core ? .43 + point.light * .60 : ribbon ? .28 + point.light * .54 : .15 + point.light * .55)
-          * facing * shimmer(point, 1.26) * (1 + wishWave * 2.1 + ignition * 1.95)
-          * (joined + free * (.12 + .67 * point.light ** 3));
-        if (core && clock > .9 && clock < 7.3) {
+        if (x < -5 || x > width + 5 || y < -5 || y > height + 5) continue;
+        const lit = settled ? 1 : ease((age + .18 - point.drift * .16) / .52);
+        const ignition = settled ? 0 : Math.max(0, 1 - Math.abs(age - .19) / .48);
+        const wishWave = Math.max(0, 1 - Math.abs(wishFront - t) / .115);
+        const energy = Math.max(ignition, wishWave);
+        const facing = (ribbon ? .28 : .31) + face * (ribbon ? .72 : .69);
+        const baseSize = ribbon ? (filament ? .77 : .69) : (point.frost ? .96 : .83);
+        const size = screenScale * (baseSize + point.grain * (ribbon ? 1.77 : 1.86)) * p
+          * (1 + joined * (face - .36) * .33) * (1 + energy * .23);
+        const illumination = joined * facing * (.12 + .88 * lit) + free * (.049 + .34 * point.light ** 3);
+        const opacity = ((point.frost ? .71 : .49) + .55 * point.light) * (.68 + .32 * shimmer(point, 1.12))
+          * illumination * (1 + energy * (ribbon ? 1.9 : 1.38));
+        if (filament && free > .035 && clock > .8) {
           const trail = leaders.get(point);
-          if (trail && free > .035) drawTrail(trail, x, y, free);
+          if (trail) drawTrail(trail, x, y, free);
         }
-        if ((ribbon && point.size > .9) || point.size > .993) {
-          halo(x, y, size * (ribbon ? 8 : 5), opacity * (core ? .55 : .4));
+        if (point.size > (ribbon ? .92 : .976)) halo(x, y, size * (ribbon ? 8.7 : 5.3), opacity * (ribbon ? .69 : .37));
+        const color = energy > .38 && joined > .7 ? '#ffe5b6' : joined < .45 ? colors[point.tone > .55 ? 2 : 1] : point.color;
+        light(x, y, size, opacity, color);
+        if (joined > .96 && point.light > .88 && point.size > .979 && face > .58) glint(x, y, size * 2.9, opacity * .78);
+      }
+    }
+
+    // A single travelling spark reveals the direction of the descending light, including on replay.
+    function drawComet(progress) {
+      if (progress <= 0 || progress >= 1.045) return;
+      const power = ease(progress / .045) * (1 - ease((progress - .986) / .059));
+      const scale = Math.max(.64, Math.min(1.15, treeHeight / 455));
+      for (let i = 27; i >= 0; i--) {
+        const t = Math.min(1, progress) - i * .0017;
+        if (t < 0) continue;
+        const tail = 1 - i / 28;
+        const angle = rotation + ribbonAngle(t);
+        const radius = ribbonRadius(t) * treeRadius, z = Math.cos(angle) * radius;
+        const x = treeX + Math.sin(angle) * radius * (1 + z / Math.max(640, treeRadius * 5.5));
+        const y = baseY - (1 - t) * treeHeight + z * .22;
+        const opacity = power * tail * (.7 + Math.cos(angle) * .15);
+        light(x, y, scale * (.7 + tail * 1.8), opacity, '#fff0cf');
+        if (i === 0) {
+          halo(x, y, scale * 37, opacity);
+          glint(x, y, scale * 7.7, opacity);
         }
-        const warm = ignition > .45 || wishWave > .32 || (core && face > .79 && point.tone > .7);
-        const palette = !ribbon && joined > .7 ? firDust : colors;
-        light(x, y, size, opacity, warm ? '#fff0ce' : core && point.tone > .27 ? colors[1] : palette[Math.floor(point.tone * palette.length)]);
       }
     }
 
@@ -888,50 +871,50 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       return glowAmount > .79;
     }
 
-    function drawStar(ignition) {
-      const flare = Math.max(0, 1 - Math.abs(clock - 7.33) / .57);
-      const size = Math.max(10.5, Math.min(21, treeHeight * .043)) * ignition * (1 + flare * .56);
-      const pulse = .87 + Math.sin(clock * 2.4) * .13;
-      const mount = baseY - treeHeight - starY;
-      ctx.strokeStyle = '#e2b579'; ctx.lineWidth = Math.max(.65, size * .068); ctx.globalAlpha = ignition * .86;
-      ctx.beginPath(); ctx.moveTo(treeX, starY + size * .55);
-      ctx.bezierCurveTo(treeX - size * .26, starY + mount * .76, treeX + size * .21, starY + mount * .82, treeX, starY + mount + 1);
-      ctx.stroke();
-      halo(treeX, starY, size * 10, .51 * pulse);
-      halo(treeX, starY, size * 5.2, .75 * pulse);
-
-      ctx.save();
-      ctx.translate(treeX, starY);
-      ctx.strokeStyle = '#ffe6ac';
-      ctx.globalAlpha = .45 * pulse;
-      ctx.lineWidth = Math.max(.55, size * .045);
-      ctx.beginPath();
-      ctx.moveTo(-size * 2.25, 0); ctx.lineTo(size * 2.25, 0);
-      ctx.moveTo(0, -size * 2.6); ctx.lineTo(0, size * 2.6);
-      ctx.stroke();
-      ctx.globalAlpha = 1;
-      const facets = ['#ffebae', '#bd8141', '#ffe5a2', '#be8442', '#f6c978',
-        '#b88045', '#fff3c4', '#e6b16a', '#fff7d6', '#d49a4f'];
-      for (let i = 0; i < 10; i++) {
-        const a = i * Math.PI / 5 - Math.PI / 2;
-        const b = a + Math.PI / 5;
-        const r = size * (i % 2 === 0 ? 1.3 : .56);
-        const next = size * (i % 2 === 0 ? .56 : 1.3);
-        ctx.fillStyle = facets[i];
-        ctx.beginPath();
-        ctx.moveTo(0, 0); ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-        ctx.lineTo(Math.cos(b) * next, Math.sin(b) * next); ctx.closePath(); ctx.fill();
+    function drawStar() {
+      if (clock <= .56) return;
+      const ignition = ease((clock - .76) / .98);
+      const flash = Math.max(0, 1 - Math.abs(clock - 1.7) / .55);
+      const wishFlash = Math.max(0, 1 - (clock - wishTime) / .72);
+      const size = Math.max(11, Math.min(32, treeHeight * .053)) * (1 + .14 * flash + .10 * wishFlash);
+      const pulse = .89 + Math.sin(clock * 1.85) * .11;
+      const grainScale = Math.max(.61, Math.min(1.2, size / 24));
+      const sway = Math.sin(rotation) * .048, cos = Math.cos(sway), sin = Math.sin(sway);
+      halo(treeX, starY, size * (5.5 + flash), ignition * pulse * .68);
+      halo(treeX, starY, size * 1.95, ignition * .81);
+      for (const point of crown) {
+        const joined = ignition === 1 ? 1 : ease((clock - .56 - .25 * point.drift) / .98);
+        const free = 1 - joined;
+        let x = treeX + size * (point.x * cos - point.y * sin);
+        let y = starY + size * (point.x * sin + point.y * cos);
+        if (free > 0) {
+          const angle = point.phase + joined * 3.25 + clock * .26;
+          const reach = (.15 + point.spread) * Math.min(treeHeight, width * .65) * .56 * free;
+          x += Math.cos(angle) * reach;
+          y += Math.sin(angle) * reach * .76;
+        }
+        const opacity = point.brightness * (.76 + shimmer(point, 1.38) * .24) * (.10 + joined * .90);
+        const grain = grainScale * (.65 + point.size * .99) * (1 + .22 * flash);
+        if (point.size > .956) halo(x, y, grain * 6.4, opacity * .51);
+        light(x, y, grain, opacity, point.tone > .57 ? '#fff2ce' : '#f3c17e');
       }
-      ctx.fillStyle = '#fff0c4';
-      ctx.beginPath(); ctx.arc(0, 0, size * .16, 0, TAU); ctx.fill();
-      ctx.restore();
+      const mount = baseY - treeHeight - starY;
+      const link = ease((clock - 1.46) / .56);
+      for (let i = 0; i < 12; i++) {
+        const t = i / 11;
+        const x = treeX + Math.sin(t * TAU + rotation) * size * .14 * Math.sin(t * Math.PI);
+        const y = starY + size * .60 + (mount - size * .60) * t;
+        light(x, y, grainScale * (1 + .3 * Math.sin(i)), link * (.44 + t * .34), '#f5cc9b');
+      }
+      glint(treeX, starY, size * 1.34, ignition * pulse * (.48 + .26 * flash));
+      light(treeX, starY, Math.max(2.1, size * .15), ignition, '#fff8df');
     }
 
     function drawWish() {
       const age = clock - wishTime;
-      if (age >= 2.1) return;
-      const progress = age / 2.1;
-      const distance = (1 - (1 - progress) ** 2) * treeHeight * .84;
+      if (age < 0 || age >= 1.4) return;
+      const progress = age / 1.4;
+      const distance = (1 - (1 - progress) ** 2) * treeHeight * .35;
       for (const point of sparks) {
         const x = treeX + Math.sin(point.angle) * distance * point.speed;
         const y = starY + Math.cos(point.angle) * distance * point.speed * .58 + progress ** 2 * 45;
@@ -956,17 +939,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       }
       ctx.clearRect(0, 0, width, height);
       drawSnow(false);
-      const groundLight = ease((clock - 2.7) / 4.1);
+      const groundLight = ease((clock - landing + .47) / 1.02);
       if (groundLight > 0) {
-        drawGround(groundLight);
-        halo(treeX, baseY - treeHeight * .27, treeRadius * 5.1, .085 * groundLight);
+        drawGround(groundLight, clock - Math.max(landing, wishTime + wishTravel));
+        halo(treeX, baseY - treeHeight * .27, treeRadius * 4.5, .057 * groundLight);
       }
-      if (clock > 3.75) drawDressings(false);
-      if (clock > 2.3) drawBoughs();
+      if (clock > cascadeStart) drawDressings(false);
       drawTree(branches, false);
       drawTree(ribbons, true);
       drawTree(ribbonCore, true, true);
-      if (clock > 3.75) drawDressings(true);
+      if (clock > cascadeStart) drawDressings(true);
+      drawComet((clock - cascadeStart) / cascadeTravel);
+      drawComet((clock - wishTime) / wishTravel);
       const aligned = clock >= introEnd && drawCrystal();
       if (aligned !== crystalVisible) {
         crystalVisible = aligned;
@@ -980,7 +964,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
           turn.setAttribute('aria-valuetext', aligned ? `${degrees} 度，雪花已对齐` : `${degrees} 度`);
         }
       }
-      if (clock > 6.96) drawStar(ease((clock - 6.96) / .61));
+      drawStar();
       drawWish();
       drawSnow(true);
       ctx.globalAlpha = 1;
@@ -990,7 +974,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       if (lastFrame !== null) {
         const dt = Math.min(.2, (now - lastFrame) / 1000);
         clock += dt;
-        if (heldPointer === null && clock >= holdUntil) rotation += dt * .55;
+        if (heldPointer === null && clock >= holdUntil) rotation += dt * (.55 - .39 * ease((clock - introEnd) / 2.2));
       }
       lastFrame = now;
       render();
