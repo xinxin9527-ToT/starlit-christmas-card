@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#09070c">
+  <meta name="description" content="一棵用星光点亮的圣诞树。轻点树顶的星星，许个圣诞愿望。">
+  <meta property="og:title" content="Merry Christmas · 星光圣诞">
+  <meta property="og:description" content="愿你今夜有星光，来年有好事。">
+  <title>Merry Christmas · 星光圣诞</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ffecca' d='M16 1q2 13 15 15-13 2-15 15Q14 18 1 16 14 14 16 1Z'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;1,500&amp;display=swap&amp;text=Merry%20Christmas" rel="stylesheet">
+  <style>
+    :root { color-scheme: dark; --ink: #f9e8e1; --gold: #efc99a; --muted: #c1a8ad; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #09070c; font-family: "PingFang SC", "Microsoft YaHei", system-ui, sans-serif; color: var(--ink); }
+    button, input { font: inherit; }
+    button { color: inherit; cursor: pointer; }
+    button:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outline-offset: 5px; }
+    .card {
+      position: relative; isolation: isolate; width: 100%; height: 100vh; height: 100svh; min-height: 410px; overflow: hidden;
+      background: radial-gradient(ellipse at 69% 60%, #241017 0%, #140b13 34%, #0a070d 63%, #08060a 100%);
+    }
+    #sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .edge {
+      position: absolute; z-index: 2; inset: 20px; border: 1px solid #f4ccb721; pointer-events: none;
+      background: linear-gradient(var(--gold), var(--gold)) left top / 13px 1px,
+        linear-gradient(var(--gold), var(--gold)) left top / 1px 13px,
+        linear-gradient(var(--gold), var(--gold)) right top / 13px 1px,
+        linear-gradient(var(--gold), var(--gold)) right top / 1px 13px,
+        linear-gradient(var(--gold), var(--gold)) left bottom / 13px 1px,
+        linear-gradient(var(--gold), var(--gold)) left bottom / 1px 13px,
+        linear-gradient(var(--gold), var(--gold)) right bottom / 13px 1px,
+        linear-gradient(var(--gold), var(--gold)) right bottom / 1px 13px;
+      background-repeat: no-repeat;
+    }
+    .top, .bottom { position: absolute; inset-inline: clamp(42px, 5.4vw, 90px); display: flex; align-items: center; justify-content: space-between; z-index: 3; }
+    .top { top: max(36px, env(safe-area-inset-top)); }
+    .bottom { bottom: max(36px, env(safe-area-inset-bottom)); justify-content: flex-end; }
+    .mark { display: inline-flex; align-items: center; gap: 12px; font-size: 12px; letter-spacing: .28em; color: #e8cab0; white-space: nowrap; }
+    .mark svg { width: 17px; height: 17px; flex: none; color: var(--gold); }
+    .control {
+      display: inline-flex; min-height: 44px; min-width: 44px; justify-content: center; align-items: center;
+      gap: 9px; padding: 0 17px; border: 1px solid #f7d6bd43; border-radius: 100px;
+      background: #160e16d6; color: #f1dace; font-size: 12px; letter-spacing: .11em; white-space: nowrap;
+      transition: transform .18s ease, background .18s ease, border-color .18s ease;
+    }
+    .control:hover { transform: translateY(-2px); border-color: #f7d6bd92; background: #301b22; }
+    .control:active { transform: translateY(0); }
+    .control svg { width: 15px; height: 15px; flex: none; }
+    .motion { padding: 0; }
+    .motion .play-icon, .motion[aria-pressed="true"] .pause-icon { display: none; }
+    .motion[aria-pressed="true"] .play-icon { display: block; }
+    .greeting { position: absolute; top: 47%; left: clamp(65px, 10.3vw, 220px); transform: translateY(-50%); pointer-events: none; }
+    .ornament { display: flex; align-items: center; gap: 9px; margin: 0 0 22px; color: var(--gold); }
+    .ornament::before, .ornament::after { content: ""; width: 33px; height: 1px; background: linear-gradient(90deg, #d5a37924, #d5a379a0); }
+    .ornament::after { width: 17px; transform: scaleX(-1); }
+    .ornament svg { width: 12px; height: 12px; }
+    h1 {
+      margin: 0; font: 500 clamp(76px, 8.6vw, 174px)/.77 "Cormorant Garamond", "Times New Roman", serif;
+      letter-spacing: -.055em; color: #f7e5df; text-shadow: 0 3px 45px #be647938;
+    }
+    h1 span { display: block; margin-top: .115em; padding: 0 .115em .09em 0; font-style: italic; color: #f1c7cc; }
+    .greeting p { margin: 29px 0 0; color: #e2c6c4; font-size: clamp(12px, 1.05vw, 17px); letter-spacing: .24em; line-height: 1.7; }
+    .wish {
+      z-index: 1; position: absolute; top: var(--star-y, 25%); left: var(--tree-x, 68%);
+      width: 68px; height: 68px; transform: translate(-50%, -50%); padding: 0; border: 0; border-radius: 50%;
+      background: transparent; -webkit-tap-highlight-color: transparent;
+    }
+    .wish-hint {
+      position: absolute; top: var(--hint-y, 82%); left: var(--tree-x, 68%); transform: translate(-50%, -50%);
+      margin: 0; padding: 4px 9px; border-radius: 30px; background: #110a11ad; color: #e1c5bf;
+      white-space: nowrap; font-size: 11px; letter-spacing: .20em; pointer-events: none;
+    }
+    .wish-hint.lit { color: #ffe6b6; }
+    .notice {
+      position: absolute; z-index: 4; right: 0; bottom: 54px; max-width: calc(100vw - 56px); padding: 9px 13px;
+      border: 1px solid #f7d6bd43; border-radius: 8px; background: #1d141c; color: #fae5da; font-size: 12px;
+    }
+    .notice input { width: min(255px, 69vw); padding: 5px; border: 1px solid #f7d6bd60; background: #0b080d; color: inherit; }
+    @media (max-width: 760px) and (orientation: portrait) {
+      .card { min-height: 510px; background: radial-gradient(ellipse at 50% 58%, #251119, #100911 52%, #08060b 82%); }
+      .edge { inset: 12px; }
+      .top, .bottom { inset-inline: 26px; }
+      .top { top: max(22px, env(safe-area-inset-top)); }
+      .bottom { bottom: max(28px, calc(env(safe-area-inset-bottom) + 10px)); justify-content: center; }
+      .mark { font-size: 10px; gap: 8px; }
+      .mark svg { width: 14px; height: 14px; }
+      .greeting { top: clamp(76px, 12.15svh, 133px); left: 50%; width: calc(100% - 46px); transform: translateX(-50%); text-align: center; }
+      .ornament { justify-content: center; margin-bottom: 15px; }
+      .ornament::after { width: 33px; }
+      h1 { font-size: clamp(44px, 12vw, 91px); line-height: .75; }
+      h1 span { margin-top: .11em; padding-right: .06em; }
+      .greeting p { margin-top: 13px; letter-spacing: .15em; }
+      .wish-hint { font-size: 10px; }
+      .notice { right: 50%; transform: translateX(50%); white-space: nowrap; }
+    }
+    @media (max-height: 510px) and (orientation: landscape) {
+      .top { top: 25px; }
+      .bottom { bottom: 25px; }
+      .greeting { top: 49%; }
+      h1 { font-size: clamp(56px, 8.6vw, 105px); }
+      .greeting p { margin-top: 17px; }
+      .ornament { margin-bottom: 17px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .control { transition: none; }
+      .control:hover { transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="card" aria-labelledby="greeting">
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <div class="edge" aria-hidden="true"></div>
+    <header class="top">
+      <div class="mark">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0c1 8 4 11 12 12-8 1-11 4-12 12C11 16 8 13 0 12 8 11 11 8 12 0Z"/></svg>
+        星光圣诞
+      </div>
+      <button class="control motion" type="button" aria-label="暂停动画" title="暂停动画" aria-pressed="false">
+        <svg class="pause-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>
+        <svg class="play-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 11 7-11 7Z"/></svg>
+      </button>
+    </header>
+    <section class="greeting">
+      <div class="ornament" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c1 8 4 11 12 12-8 1-11 4-12 12C11 16 8 13 0 12 8 11 11 8 12 0Z"/></svg>
+      </div>
+      <h1 id="greeting" lang="en">Merry<span>Christmas</span></h1>
+      <p>愿你今夜有星光，来年有好事。</p>
+    </section>
+    <button class="wish" type="button" aria-label="点亮圣诞愿望"></button>
+    <p class="wish-hint" role="status">轻点星星，许个愿</p>
+    <footer class="bottom">
+      <button class="control share" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M7 11H5v9h14v-9h-2"/></svg>
+        分享贺卡
+      </button>
+      <div class="notice" role="status" hidden></div>
+    </footer>
+  </main>
+  <script>
+    const card = document.querySelector('.card');
+    const canvas = document.querySelector('#sky');
+    const ctx = canvas.getContext('2d', { alpha: true });
+    const motion = document.querySelector('.motion');
+    const wish = document.querySelector('.wish');
+    const hint = document.querySelector('.wish-hint');
+    const preference = matchMedia('(prefers-reduced-motion: reduce)');
+    const mobileLayout = matchMedia('(max-width: 760px) and (orientation: portrait)');
+    const TAU = Math.PI * 2;
+
+    // A fixed seed gives the card the same composition on every load.
+    let seed = 87083;
+    function random() {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+
+    function particle() {
+      return { phase: random() * TAU, size: random(), tone: random(), light: random() };
+    }
+
+    const ribbons = Array.from({ length: 2700 }, () => ({
+      ...particle(), height: Math.pow(random(), .73), angle: (random() - .5) * .24,
+      depth: (random() - .5) * .08, offset: (random() + random() - 1) * .052,
+    }));
+    const ribbonCore = Array.from({ length: 1900 }, () => ({
+      ...particle(), height: random(), angle: (random() - .5) * .11,
+      depth: (random() - .5) * .034, offset: (random() + random() - 1) * .018,
+    }));
+    const branches = Array.from({ length: 3700 }, () => ({
+      ...particle(), height: Math.pow(random(), .68), angle: random() * TAU,
+      depth: .18 + .82 * Math.pow(random(), .68),
+    }));
+    const ground = Array.from({ length: 3750 }, () => ({
+      ...particle(), angle: random() * TAU, radius: .22 + 2.75 * Math.pow(random(), .73),
+    }));
+    const snow = Array.from({ length: 650 }, () => ({
+      ...particle(), x: random(), y: random(), speed: .009 + random() * .035,
+    }));
+    const sparks = Array.from({ length: 120 }, () => ({
+      ...particle(), angle: random() * TAU, speed: .22 + random() * .78,
+    }));
+
+    function makeGlow() {
+      const sprite = document.createElement('canvas');
+      sprite.width = sprite.height = 64;
+      const brush = sprite.getContext('2d');
+      const gradient = brush.createRadialGradient(32, 32, 0, 32, 32, 32);
+      gradient.addColorStop(0, '#fff4dc');
+      gradient.addColorStop(.105, '#ffe5d3aa');
+      gradient.addColorStop(.33, '#f8a5b74f');
+      gradient.addColorStop(.66, '#ed7e9f12');
+      gradient.addColorStop(1, '#ed7e9f00');
+      brush.fillStyle = gradient;
+      brush.fillRect(0, 0, 64, 64);
+      return sprite;
+    }
+
+    const glow = makeGlow();
+    const colors = ['#f0b4c9', '#ffe2e3', '#fbd1b0', '#fff2e7'];
+    let width, height, treeX, baseY, starY, treeHeight, treeRadius, quality;
+    let clock = 0;
+    let lastFrame = null;
+    let frameId = 0;
+    let wishTime = -10;
+    let paused = preference.matches;
+
+    function resize() {
+      width = card.clientWidth;
+      height = card.clientHeight;
+      const mobile = mobileLayout.matches;
+      const ratio = Math.min(devicePixelRatio || 1, width <= 760 ? 1.8 : 2);
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      quality = width <= 520 ? .72 : 1;
+      treeX = width * (mobile ? .5 : .693);
+      baseY = height * (mobile ? .742 : .752);
+      const greetingBottom = document.querySelector('.greeting').getBoundingClientRect().bottom - card.getBoundingClientRect().top;
+      starY = mobile ? Math.max(height * .338, greetingBottom + 31) : height * .188;
+      treeHeight = baseY - starY - Math.min(24, height * .026);
+      treeRadius = Math.min(treeHeight * .37, width * (mobile ? .35 : .19));
+      const hintY = Math.min(baseY + Math.max(35, treeHeight * .14), height - (mobile ? 94 : 37));
+      card.style.setProperty('--tree-x', `${treeX}px`);
+      card.style.setProperty('--star-y', `${starY}px`);
+      card.style.setProperty('--hint-y', `${hintY}px`);
+      render();
+    }
+
+    function shimmer(point, speed = 1) {
+      return .55 + .45 * Math.sin(clock * speed + point.phase) ** 2;
+    }
+
+    function light(x, y, size, opacity, color) {
+      ctx.globalAlpha = Math.min(1, opacity);
+      ctx.fillStyle = color;
+      ctx.fillRect(x - size / 2, y - size / 2, size, size);
+    }
+
+    function halo(x, y, size, opacity) {
+      ctx.globalAlpha = opacity;
+      ctx.drawImage(glow, x - size / 2, y - size / 2, size, size);
+    }
+
+    function drawSnow(foreground) {
+      for (let i = 0, count = Math.floor(snow.length * quality); i < count; i++) {
+        const point = snow[i];
+        if ((point.size > .89) !== foreground) continue;
+        const x = point.x * width + Math.sin(clock * .54 + point.phase) * (9 + point.size * 22);
+        const y = ((point.y + clock * point.speed) % 1) * (height + 25) - 12;
+        const opacity = shimmer(point, .72) * (.15 + point.light * .55);
+        const size = .55 + point.size ** 3 * 2.25;
+        if (foreground) halo(x, y, size * 7, opacity * .27);
+        light(x, y, foreground ? size * .78 : size, opacity * (foreground ? .7 : .6), colors[point.tone > .7 ? 2 : 1]);
+      }
+    }
+
+    function drawGround() {
+      ctx.save();
+      ctx.translate(treeX, baseY + treeRadius * .25);
+      ctx.scale(1, .43);
+      const spread = treeRadius * 3.1;
+      const mist = ctx.createRadialGradient(0, 0, 0, 0, 0, spread);
+      mist.addColorStop(0, '#bd698625');
+      mist.addColorStop(.45, '#b5686830');
+      mist.addColorStop(1, '#a6675600');
+      ctx.fillStyle = mist;
+      ctx.globalAlpha = 1;
+      ctx.fillRect(-spread, -spread, spread * 2, spread * 2);
+      ctx.restore();
+
+      for (let i = 0, count = Math.floor(ground.length * quality); i < count; i++) {
+        const point = ground[i];
+        const angle = point.angle + clock * .065;
+        const distance = point.radius * treeRadius;
+        const z = Math.cos(angle) * distance;
+        const perspective = 1 + z / Math.max(960, treeRadius * 8);
+        const x = treeX + Math.sin(angle) * distance * perspective;
+        const y = baseY + treeRadius * .23 + z * .43 * perspective;
+        if (x < 0 || x > width || y > height) continue;
+        const fade = Math.max(0, 1 - (point.radius / 3.1) ** 1.8);
+        const opacity = fade * (.18 + point.light * .64) * shimmer(point, .72);
+        const size = (.56 + point.size ** 3 * 1.65) * perspective;
+        if (point.size > .987) halo(x, y, size * 7, opacity * .47);
+        light(x, y, size, opacity, colors[point.tone > .38 ? 2 : 0]);
+      }
+    }
+
+    function drawTree(points, ribbon, core = false) {
+      const turns = 4.65;
+      const rotation = clock * .55 + 1.68;
+      const celebration = Math.max(0, 1 - (clock - wishTime) / 2.1);
+      for (let i = 0, count = Math.floor(points.length * quality); i < count; i++) {
+        const point = points[i];
+        const t = point.height;
+        const taper = Math.pow(t, .93);
+        const angle = rotation + point.angle + (ribbon ? t * TAU * turns : 0);
+        const radius = treeRadius * taper * (ribbon ? 1 + point.depth : point.depth);
+        const near = Math.cos(angle);
+        const depth = near * radius;
+        const perspective = 1 + depth / Math.max(640, treeRadius * 5.5);
+        const x = treeX + Math.sin(angle) * radius * perspective;
+        const flutter = ribbon ? point.offset * (.35 + taper * .65) : Math.sin(point.phase + clock * .8) * .005;
+        const y = baseY - (1 - t + flutter) * treeHeight + depth * .24;
+        const size = ((core ? .85 : .6) + point.size ** 2.5 * (ribbon ? 1.85 : 1.42)) * perspective;
+        const facing = .47 + .53 * ((near + 1) / 2);
+        const opacity = (core ? .46 + point.light * .65 : ribbon ? .37 + point.light * .60 : .12 + point.light * .54)
+          * facing * shimmer(point, 1.26) * (1 + celebration * .48);
+        if ((ribbon && point.size > .9) || point.size > .993) {
+          halo(x, y, size * (ribbon ? 8 : 5), opacity * (core ? .55 : .4));
+        }
+        light(x, y, size, opacity, core && point.tone > .27 ? colors[1] : colors[Math.floor(point.tone * colors.length)]);
+      }
+    }
+
+    function drawStar() {
+      const size = Math.max(10.5, Math.min(21, treeHeight * .043));
+      const pulse = .87 + Math.sin(clock * 2.4) * .13;
+      halo(treeX, starY, size * 10, .51 * pulse);
+      halo(treeX, starY, size * 5.2, .75 * pulse);
+
+      ctx.save();
+      ctx.translate(treeX, starY);
+      ctx.globalAlpha = .71 * pulse;
+      ctx.fillStyle = '#ffe0aa';
+      ctx.beginPath();
+      ctx.moveTo(0, -size * 2.35);
+      ctx.quadraticCurveTo(size * .13, -size * .13, size * 2.1, 0);
+      ctx.quadraticCurveTo(size * .13, size * .13, 0, size * 2.35);
+      ctx.quadraticCurveTo(-size * .13, size * .13, -size * 2.1, 0);
+      ctx.quadraticCurveTo(-size * .13, -size * .13, 0, -size * 2.35);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = '#fff4d7';
+      ctx.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const angle = i * Math.PI / 5 - Math.PI / 2;
+        const radius = size * (i % 2 === 0 ? 1 : .46);
+        ctx.lineTo(Math.cos(angle) * radius, Math.sin(angle) * radius);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawWish() {
+      const age = clock - wishTime;
+      if (age >= 2.1) return;
+      const progress = age / 2.1;
+      const distance = (1 - (1 - progress) ** 2) * treeHeight * .84;
+      for (const point of sparks) {
+        const x = treeX + Math.sin(point.angle) * distance * point.speed;
+        const y = starY + Math.cos(point.angle) * distance * point.speed * .58 + progress ** 2 * 45;
+        const opacity = (1 - progress) * (.5 + point.light * .5);
+        const size = .6 + point.size * 2.1;
+        if (point.size > .7) halo(x, y, size * 7, opacity * .59);
+        light(x, y, size, opacity, colors[point.tone < .6 ? 2 : 3]);
+      }
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, width, height);
+      drawSnow(false);
+      drawGround();
+      halo(treeX, baseY - treeHeight * .27, treeRadius * 5.1, .115);
+      drawTree(branches, false);
+      drawTree(ribbons, true);
+      drawTree(ribbonCore, true, true);
+      drawStar();
+      drawWish();
+      drawSnow(true);
+      ctx.globalAlpha = 1;
+    }
+
+    function animate(now) {
+      if (lastFrame !== null) clock += Math.min(.05, (now - lastFrame) / 1000);
+      lastFrame = now;
+      render();
+      frameId = requestAnimationFrame(animate);
+    }
+
+    function updateMotion() {
+      cancelAnimationFrame(frameId);
+      lastFrame = null;
+      const label = paused ? '播放动画' : '暂停动画';
+      motion.setAttribute('aria-pressed', String(paused));
+      motion.setAttribute('aria-label', label);
+      motion.title = label;
+      if (!paused && !document.hidden) frameId = requestAnimationFrame(animate);
+    }
+
+    let wishTimer;
+    wish.addEventListener('click', () => {
+      wishTime = clock - (paused ? .46 : 0);
+      hint.textContent = '愿望已点亮';
+      hint.classList.add('lit');
+      render();
+      clearTimeout(wishTimer);
+      wishTimer = setTimeout(() => {
+        hint.textContent = '轻点星星，许个愿';
+        hint.classList.remove('lit');
+        if (paused) {
+          wishTime = -10;
+          render();
+        }
+      }, 3300);
+    });
+
+    const share = document.querySelector('.share');
+    const notice = document.querySelector('.notice');
+    let noticeTimer;
+    function showNotice(message, url) {
+      clearTimeout(noticeTimer);
+      notice.textContent = message;
+      notice.hidden = false;
+      if (url) {
+        const input = document.createElement('input');
+        input.value = url;
+        input.readOnly = true;
+        input.setAttribute('aria-label', '可复制的贺卡链接');
+        notice.append(document.createElement('br'), input);
+        input.focus();
+        input.select();
+      } else {
+        noticeTimer = setTimeout(() => { notice.hidden = true; }, 2600);
+      }
+    }
+
+    share.addEventListener('click', async () => {
+      const url = document.querySelector('meta[name="share-url"]')?.content
+        || (location.protocol === 'https:' ? `${location.origin}${location.pathname}` : '');
+      if (!url) {
+        showNotice('请从线上贺卡页面分享链接');
+        return;
+      }
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: document.title, url });
+          return;
+        } catch (error) {
+          if (error.name === 'AbortError') return;
+        }
+      }
+      try {
+        await navigator.clipboard.writeText(url);
+        showNotice('贺卡链接已复制');
+      } catch {
+        showNotice('复制下方贺卡链接', url);
+      }
+    });
+
+    motion.addEventListener('click', () => {
+      paused = !paused;
+      updateMotion();
+    });
+    preference.addEventListener('change', (event) => {
+      paused = event.matches;
+      updateMotion();
+    });
+    document.addEventListener('visibilitychange', updateMotion);
+    new ResizeObserver(resize).observe(card);
+    document.fonts.ready.then(resize);
+    resize();
+    updateMotion();
+  </script>
+</body>
+</html>
