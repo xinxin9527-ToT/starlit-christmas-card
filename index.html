@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#09070c">
+  <meta name="share-url" content="https://xinxin9527-tot.github.io/starlit-christmas-card/">
   <meta name="description" content="一棵用星光点亮的圣诞树。轻点树顶的星星，许个圣诞愿望。">
   <meta property="og:title" content="Merry Christmas · 星光圣诞">
   <meta property="og:description" content="愿你今夜有星光，来年有好事。">
@@ -109,6 +110,10 @@
       .control { transition: none; }
       .control:hover { transform: none; }
     }
+    .edge, .top, .bottom, .greeting, .wish-hint { opacity: var(--reveal, 0); }
+    .greeting { translate: 0 var(--rise, 9px); }
+    .bottom { gap: 8px; }
+    .top:focus-within { opacity: 1; }
   </style>
 </head>
 <body>
@@ -135,6 +140,10 @@
     <button class="wish" type="button" aria-label="点亮圣诞愿望"></button>
     <p class="wish-hint" role="status">轻点星星，许个愿</p>
     <footer class="bottom">
+      <button class="control replay" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.4 10a8 8 0 1 1 .8 6M4 4v6h6"/></svg>
+        再看一次
+      </button>
       <button class="control share" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-4 4 4-4 4 4M7 11H5v9h14v-9h-2"/></svg>
         分享贺卡
@@ -161,7 +170,8 @@
     }
 
     function particle() {
-      return { phase: random() * TAU, size: random(), tone: random(), light: random() };
+      return { phase: random() * TAU, size: random(), tone: random(), light: random(),
+        drift: random(), spread: Math.sqrt(random()), altitude: random() };
     }
 
     const ribbons = Array.from({ length: 2700 }, () => ({
@@ -204,11 +214,18 @@
     const glow = makeGlow();
     const colors = ['#f0b4c9', '#ffe2e3', '#fbd1b0', '#fff2e7'];
     let width, height, treeX, baseY, starY, treeHeight, treeRadius, quality;
-    let clock = 0;
+    const introEnd = 9;
+    let clock = preference.matches ? introEnd : 0;
+    let formationComplete = false;
     let lastFrame = null;
     let frameId = 0;
     let wishTime = -10;
     let paused = preference.matches;
+
+    function ease(value) {
+      const t = Math.min(1, Math.max(0, value));
+      return t * t * (3 - 2 * t);
+    }
 
     function resize() {
       width = card.clientWidth;
@@ -260,7 +277,7 @@
       }
     }
 
-    function drawGround() {
+    function drawGround(amount) {
       ctx.save();
       ctx.translate(treeX, baseY + treeRadius * .25);
       ctx.scale(1, .43);
@@ -270,7 +287,7 @@
       mist.addColorStop(.45, '#b5686830');
       mist.addColorStop(1, '#a6675600');
       ctx.fillStyle = mist;
-      ctx.globalAlpha = 1;
+      ctx.globalAlpha = amount;
       ctx.fillRect(-spread, -spread, spread * 2, spread * 2);
       ctx.restore();
 
@@ -284,7 +301,7 @@
         const y = baseY + treeRadius * .23 + z * .43 * perspective;
         if (x < 0 || x > width || y > height) continue;
         const fade = Math.max(0, 1 - (point.radius / 3.1) ** 1.8);
-        const opacity = fade * (.18 + point.light * .64) * shimmer(point, .72);
+        const opacity = amount * fade * (.18 + point.light * .64) * shimmer(point, .72);
         const size = (.56 + point.size ** 3 * 1.65) * perspective;
         if (point.size > .987) halo(x, y, size * 7, opacity * .47);
         light(x, y, size, opacity, colors[point.tone > .38 ? 2 : 0]);
@@ -299,27 +316,41 @@
         const point = points[i];
         const t = point.height;
         const taper = Math.pow(t, .93);
+        // Lower branches settle first. Each mote loses its own orbit as it joins the helix.
+        const joined = clock >= 7.5 ? 1 : ease((clock - .8 - (1 - t) * 2.65 - point.drift * .95) / 3.05);
+        const free = 1 - joined;
         const angle = rotation + point.angle + (ribbon ? t * TAU * turns : 0);
         const radius = treeRadius * taper * (ribbon ? 1 + point.depth : point.depth);
         const near = Math.cos(angle);
         const depth = near * radius;
         const perspective = 1 + depth / Math.max(640, treeRadius * 5.5);
-        const x = treeX + Math.sin(angle) * radius * perspective;
+        let x = treeX + Math.sin(angle) * radius * perspective;
         const flutter = ribbon ? point.offset * (.35 + taper * .65) : Math.sin(point.phase + clock * .8) * .005;
-        const y = baseY - (1 - t + flutter) * treeHeight + depth * .24;
+        let y = baseY - (1 - t + flutter) * treeHeight + depth * .24;
+        if (free > 0) {
+          const orbit = point.phase + clock * (.18 + point.drift * .17) + joined * 3.8;
+          const reach = point.spread * (.68 + .22 * point.drift);
+          const sourceX = width * .5 + Math.cos(orbit) * width * reach;
+          const sourceY = height * (point.altitude * 1.36 - .18) + Math.sin(orbit) * height * reach * .23;
+          x += (sourceX - x) * free;
+          y += (sourceY - y) * free;
+        }
         const size = ((core ? .85 : .6) + point.size ** 2.5 * (ribbon ? 1.85 : 1.42)) * perspective;
         const facing = .47 + .53 * ((near + 1) / 2);
+        const ignition = Math.max(0, 1 - Math.abs(clock - 7.1 - t * .99) / .34);
         const opacity = (core ? .46 + point.light * .65 : ribbon ? .37 + point.light * .60 : .12 + point.light * .54)
-          * facing * shimmer(point, 1.26) * (1 + celebration * .48);
+          * facing * shimmer(point, 1.26) * (1 + celebration * .48 + ignition * 1.95)
+          * (joined + free * (.12 + .67 * point.light ** 3));
         if ((ribbon && point.size > .9) || point.size > .993) {
           halo(x, y, size * (ribbon ? 8 : 5), opacity * (core ? .55 : .4));
         }
-        light(x, y, size, opacity, core && point.tone > .27 ? colors[1] : colors[Math.floor(point.tone * colors.length)]);
+        light(x, y, size, opacity, ignition > .45 ? '#fff0be' : core && point.tone > .27 ? colors[1] : colors[Math.floor(point.tone * colors.length)]);
       }
     }
 
-    function drawStar() {
-      const size = Math.max(10.5, Math.min(21, treeHeight * .043));
+    function drawStar(ignition) {
+      const flare = Math.max(0, 1 - Math.abs(clock - 7.33) / .57);
+      const size = Math.max(10.5, Math.min(21, treeHeight * .043)) * ignition * (1 + flare * .56);
       const pulse = .87 + Math.sin(clock * 2.4) * .13;
       halo(treeX, starY, size * 10, .51 * pulse);
       halo(treeX, starY, size * 5.2, .75 * pulse);
@@ -364,21 +395,33 @@
     }
 
     function render() {
+      const reveal = ease((clock - 7.75) / (introEnd - 7.75));
+      if (!formationComplete || clock < introEnd) {
+        card.style.setProperty('--reveal', reveal);
+        card.style.setProperty('--rise', `${(1 - reveal) * 9}px`);
+        document.querySelector('.bottom').inert = reveal < .25;
+        motion.style.pointerEvents = reveal < .25 ? 'none' : '';
+        wish.disabled = reveal < .25;
+        formationComplete = clock >= introEnd;
+      }
       ctx.clearRect(0, 0, width, height);
       drawSnow(false);
-      drawGround();
-      halo(treeX, baseY - treeHeight * .27, treeRadius * 5.1, .115);
+      const groundLight = ease((clock - 2.7) / 4.1);
+      if (groundLight > 0) {
+        drawGround(groundLight);
+        halo(treeX, baseY - treeHeight * .27, treeRadius * 5.1, .115 * groundLight);
+      }
       drawTree(branches, false);
       drawTree(ribbons, true);
       drawTree(ribbonCore, true, true);
-      drawStar();
+      if (clock > 6.96) drawStar(ease((clock - 6.96) / .61));
       drawWish();
       drawSnow(true);
       ctx.globalAlpha = 1;
     }
 
     function animate(now) {
-      if (lastFrame !== null) clock += Math.min(.05, (now - lastFrame) / 1000);
+      if (lastFrame !== null) clock += Math.min(.2, (now - lastFrame) / 1000);
       lastFrame = now;
       render();
       frameId = requestAnimationFrame(animate);
@@ -395,6 +438,18 @@
     }
 
     let wishTimer;
+    document.querySelector('.replay').addEventListener('click', (event) => {
+      event.currentTarget.blur();
+      clock = 0;
+      wishTime = -10;
+      clearTimeout(wishTimer);
+      hint.textContent = '轻点星星，许个愿';
+      hint.classList.remove('lit');
+      notice.hidden = true;
+      paused = false;
+      render();
+      updateMotion();
+    });
     wish.addEventListener('click', () => {
       wishTime = clock - (paused ? .46 : 0);
       hint.textContent = '愿望已点亮';
@@ -460,6 +515,10 @@
     });
     preference.addEventListener('change', (event) => {
       paused = event.matches;
+      if (paused && clock < introEnd) {
+        clock = introEnd;
+        render();
+      }
       updateMotion();
     });
     document.addEventListener('visibilitychange', updateMotion);
