@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#09070c">
   <meta name="share-url" content="https://xinxin9527-tot.github.io/starlit-christmas-card/">
-  <meta name="description" content="俯瞰飘雪中的松绿粒子圣诞树。轻点星顶，金光沿着螺旋灯带一路落到树底。">
+  <meta name="description" content="俯瞰飘雪的夜空，星尘沿着金色螺旋长成圣诞树。转动树身寻找雪花，轻点星顶许愿。">
   <meta property="og:title" content="Merry Christmas · 星光圣诞">
   <meta property="og:description" content="愿你今夜有星光，来年有好事。">
   <title>Merry Christmas · 星光圣诞</title>
@@ -134,7 +134,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     .card {
       position: relative; isolation: isolate; width: 100%; height: 100vh; height: 100svh; min-height: 410px; overflow: hidden;
       background:
-        radial-gradient(ellipse 49% 43% at var(--tree-x, 70%) var(--ground-y, 57%), #60315359, transparent 83%),
+        radial-gradient(ellipse 49% 43% at var(--tree-x, 70%) var(--ground-y, 57%), #57312d53, transparent 83%),
         radial-gradient(ellipse 87% 38% at 55% 69%, #242532, transparent 83%),
         linear-gradient(180deg, #08090e 0%, #10131d 57%, #0b0a11 100%);
     }
@@ -169,6 +169,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     .greeting p { margin: 25px 0 0; color: #e2c6c4; font-size: clamp(12px, 1.05vw, 17px); letter-spacing: .14em; line-height: 1.65; overflow-wrap: anywhere; }
     .dedication { display: block; color: #f6d9ae; font-weight: 600; }
     .dedication[hidden] { display: none; }
+    .rotate {
+      position: absolute; z-index: 1; top: var(--turn-top); left: var(--tree-x); width: var(--turn-width);
+      height: var(--turn-height); transform: translateX(-50%); cursor: grab; touch-action: pan-y;
+      user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+    }
+    .rotate:active { cursor: grabbing; }
+    .rotate:focus-visible { outline: 1px dashed #efc99aaa; outline-offset: 3px; border-radius: 18px; }
+    .rotate[aria-disabled="true"] { pointer-events: none; }
     .wish {
       z-index: 1; position: absolute; top: var(--star-y, 25%); left: var(--tree-x, 68%);
       width: 68px; height: 68px; transform: translate(-50%, -50%); padding: 0; border: 0; border-radius: 50%;
@@ -238,20 +246,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     .wall-preview { display: block; margin: 10px auto; height: min(46dvh, 360px); max-width: 100%; object-fit: contain; border-radius: 6px; }
     .download { color: var(--gold); font-size: 13px; text-underline-offset: 4px; }
     [hidden] { display: none !important; }
-
-    .open-gift {
-      position: absolute; top: var(--gift-y); left: var(--tree-x);
-      width: max(110px, var(--gift-width)); height: max(105px, var(--gift-width));
-      transform: translate(-50%, -42%); display: grid; place-items: end center;
-      background: transparent; border: 0; border-radius: 16px; z-index: 2;
-      padding: 0 0 1px; touch-action: manipulation;
-    }
-    .open-gift span { min-height: 36px; padding: 8px 16px; border: 1px solid #f7d6bd43;
-      border-radius: 99px; background: #160e16e8; color: #f2d9dc; font-size: 12px; letter-spacing: .14em; }
-    .open-gift:hover span { background: #37202f; color: white; }
-    .wish[hidden], .open-gift[hidden], .wish-hint[hidden] { display: none; }
-    .top, .bottom, .greeting, .wish-hint { opacity: 1; }
-    .greeting { translate: none; }
   </style>
 </head>
 <body>
@@ -274,11 +268,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <h1 id="greeting" lang="en">Merry <span>Christmas</span></h1>
       <p><span class="dedication" hidden></span><span class="message">愿你今夜有星光，来年有好事。</span></p>
     </section>
-    <button class="open-gift" type="button" disabled><span>打开礼物</span></button>
-    <button class="wish" hidden type="button" aria-label="点击爱心许愿"></button>
-    <p class="wish-hint" id="tree-hint" role="status" hidden>点击爱心 · 许个愿</p>
+    <div class="rotate" role="slider" aria-label="旋转圣诞树" aria-describedby="tree-hint" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-disabled="true" tabindex="-1"></div>
+    <button class="wish" type="button" aria-label="点亮圣诞愿望"></button>
+    <p class="wish-hint" id="tree-hint" role="status">左右拨动找雪花 · 点星许愿</p>
     <footer class="bottom">
-      <button class="control replay" type="button" hidden>
+      <button class="control replay" type="button">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.4 10a8 8 0 1 1 .8 6M4 4v6h6"/></svg>
         再看一次
       </button>
@@ -305,9 +299,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       </footer>
       <input class="manual-link" aria-label="可复制的贺卡链接" readonly hidden>
       <p class="studio-status" role="status"></p>
-      <button type="button" class="wallpaper">把圣诞树存成壁纸　↓</button>
+      <button type="button" class="wallpaper">把当前角度存成壁纸　↓</button>
       <div class="wall-result" hidden>
-        <img class="wall-preview" alt="圣诞树壁纸">
+        <img class="wall-preview" alt="当前角度的圣诞树壁纸">
         <a class="download" download="星光圣诞.png">下载壁纸</a>
         <small>也可以长按预览图保存。</small>
       </div>
@@ -320,6 +314,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     const motion = document.querySelector('.motion');
     const wish = document.querySelector('.wish');
     const hint = document.querySelector('.wish-hint');
+    const turn = document.querySelector('.rotate');
     const studio = document.querySelector('.studio');
     const recipient = document.querySelector('#recipient');
     const blessing = document.querySelector('#blessing');
@@ -334,6 +329,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
     const mobileLayout = matchMedia('(max-width: 900px) and (orientation: portrait)');
     const TAU = Math.PI * 2;
+    const elevation = 75 * Math.PI / 180;
+    const viewPitch = Math.sin(elevation);
+    const viewRise = Math.cos(elevation);
+    const treeProportions = 2.42;
+
     // A fixed seed gives the card the same composition on every load.
     let seed = 87083;
     function random() {
@@ -346,21 +346,232 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         drift: random(), spread: Math.sqrt(random()), altitude: random() };
     }
 
+    // Geometry measures height from the tip. The rising light starts at the base.
+    const liftStart = 1.16;
+    const liftTravel = 5.27;
+    const crownTime = liftStart + liftTravel;
+    const wishTravel = 1.62;
+    const spruce = ['#71928b', '#9daf9d', '#bac3a3', '#d7ceb2', '#e9debd'];
+    const satin = ['#dc9f99', '#eab5a4', '#f3c9af', '#ffdec4', '#ffead3'];
+    const gold = ['#ce9f6c', '#ebba81', '#f8d59b', '#fff0c5'];
+
+    function liftAge(t) { return clock - liftStart - (1 - t) * liftTravel; }
+    function wishGlow(t) { return Math.max(0, 1 - Math.abs(1 - (clock - wishTime) / wishTravel - t) / .115); }
+    function ribbonAngle(t) { return t * TAU * 3.72 + .16 * Math.sin(t * TAU + .4); }
+    function ribbonRadius(t) { return t ** .91 * (1.04 + .025 * Math.sin(t * TAU * 2)); }
+
+    function treeMote(t, x, z, color, frost = false) {
+      const p = particle();
+      return { ...p, height: t, x, z, radius: Math.hypot(x, z), color, frost, grain: p.size ** 2.5 };
+    }
+
+    // Sample little fans of needles in open space. Only their individual grains are painted.
+    const boughs = [];
+    for (const [level, t] of [.092, .19, .296, .409, .528, .65, .771, .877, .977].entries()) {
+      const count = 6 + Math.round(t * 8);
+      for (let i = 0; i < count; i++) {
+        const angle = i * TAU / count + level * 2.4 + (random() - .5) * .29;
+        boughs.push({ t: t + (random() - .5) * .032, radius: t ** .84 * (.96 + random() * .16),
+          angle, halfWidth: Math.PI / count, sin: Math.sin(angle), cos: Math.cos(angle), bend: (random() - .5) * .29,
+          fall: (.028 + t * .146) * (.88 + random() * .24) });
+      }
+    }
+    const branches = Array.from({ length: 6100 }, () => {
+      const b = boughs[Math.floor(random() * boughs.length)];
+      if (random() < .29) {
+        const side = random() + random() - 1;
+        const angle = b.angle + side * b.halfWidth;
+        const radius = b.radius * (.97 - .22 * side * side + (random() - .5) * .18);
+        const t = b.t - b.fall * (.08 + .43 * side * side) + (random() - .5) * .022;
+        const color = random() < .34 ? '#f7d9a8' : '#e9e0ca';
+        return treeMote(t, radius * Math.sin(angle), radius * Math.cos(angle), color, true);
+      }
+      const root = .06 + (Math.floor(random() * 11) + random() * .42) * .083;
+      const tip = Math.sqrt(random());
+      const side = random() < .5 ? -1 : 1;
+      const u = root + (1 - root) * tip * .53;
+      const fan = (side * tip * .21 + b.bend) * Math.sin(u * Math.PI) + (random() - .5) * .021;
+      const radius = b.radius * (.05 + .95 * u);
+      const across = b.radius * fan;
+      const t = b.t - b.fall * (1 - u) + Math.sin(u * Math.PI) * b.fall * .19
+        - tip * tip * b.fall * .12 + (random() - .5) * .009;
+      const frost = u > .64 && tip > .63 && random() < .58;
+      const color = frost ? (random() < .35 ? '#fbe2b2' : '#e9e4ce') : spruce[Math.floor(random() * spruce.length)];
+      return treeMote(t, radius * b.sin + across * b.cos, radius * b.cos - across * b.sin, color, frost);
+    });
+    function makeRibbonPoint(filament) {
+      const t = random() ** .77;
+      const cross = random() + random() - 1;
+      const angle = ribbonAngle(t) + (filament ? .135 : 0) + cross * (filament ? .055 : .24);
+      const r = ribbonRadius(t) * ((filament ? 1.04 : 1) + (random() - .5) * (filament ? .024 : .078));
+      const y = t + cross * (.25 + t * .75) * (filament ? .008 : .031) - (filament ? .009 * t : 0);
+      const palette = filament ? gold : satin;
+      return treeMote(y, r * Math.sin(angle), r * Math.cos(angle), palette[Math.floor(random() * palette.length)]);
+    }
+    const ribbons = Array.from({ length: 1950 }, () => makeRibbonPoint(false));
+    const ribbonCore = Array.from({ length: 970 }, () => makeRibbonPoint(true));
+    const ground = Array.from({ length: 2600 }, () => ({
+      ...particle(), angle: random() * TAU, radius: .22 + 2.75 * Math.pow(random(), .73),
+    }));
+    const ripple = Array.from({ length: 235 }, (_, i) => ({
+      angle: TAU * (i + random()) / 235, offset: (random() + random() - 1) * .065, size: .42 + random() ** 2,
+    }));
     const snow = Array.from({ length: 430 }, () => ({
       ...particle(), x: random(), y: random(), speed: .009 + random() * .035,
     }));
-    function radialSprite(stops) {
+    const sparks = Array.from({ length: 120 }, () => ({
+      ...particle(), angle: random() * TAU, speed: .22 + random() * .78,
+    }));
+    // The six arms have random depths. They project onto one snow crystal at a single viewing angle.
+    function makeCrystal() {
+      const points = [];
+      for (let arm = 0; arm < 6; arm++) {
+        const direction = arm * TAU / 6 - Math.PI / 2;
+        const dx = Math.cos(direction);
+        const dy = Math.sin(direction);
+        function segment(start, side, length, count) {
+          const angle = direction + side * Math.PI / 3;
+          for (let i = 1; i <= count; i++) {
+            const along = length * i / count;
+            points.push({
+              x: start * dx + along * Math.cos(angle),
+              y: start * dy + along * Math.sin(angle),
+              z: (random() - .5) * 2.65, size: .4 + random() * .6,
+            });
+          }
+        }
+        segment(0, 0, 1, 27);
+        for (const side of [-1, 1]) {
+          segment(.42, side, .33, 10);
+          segment(.68, side, .22, 7);
+        }
+      }
+      return points;
+    }
+    const crystal = makeCrystal();
+    // These are actual ribbon particles. Retain just their recent on-screen positions.
+    const leaders = new Map();
+    for (let i = 48; i < ribbonCore.length; i += 103) leaders.set(ribbonCore[i], []);
+
+    function makeGlow() {
       const sprite = document.createElement('canvas');
       sprite.width = sprite.height = 64;
       const brush = sprite.getContext('2d');
       const gradient = brush.createRadialGradient(32, 32, 0, 32, 32, 32);
-      for (const [at, color] of stops) gradient.addColorStop(at, color);
+      gradient.addColorStop(0, '#fff4dc');
+      gradient.addColorStop(.105, '#ffe5d3aa');
+      gradient.addColorStop(.33, '#f8a5b74f');
+      gradient.addColorStop(.66, '#ed7e9f12');
+      gradient.addColorStop(1, '#ed7e9f00');
       brush.fillStyle = gradient;
       brush.fillRect(0, 0, 64, 64);
       return sprite;
     }
 
-    const softSnow = radialSprite([[0, '#f1f7ff'], [.34, '#dceaffaa'], [.74, '#d2e1ff27'], [1, '#d2e1ff00']]);
+    const glow = makeGlow();
+    const softSnow = document.createElement('canvas');
+    softSnow.width = softSnow.height = 32;
+    const snowBrush = softSnow.getContext('2d');
+    const snowBlur = snowBrush.createRadialGradient(16, 16, 1, 16, 16, 16);
+    snowBlur.addColorStop(0, '#f1f7ff');
+    snowBlur.addColorStop(.34, '#dceaffaa');
+    snowBlur.addColorStop(.74, '#d2e1ff27');
+    snowBlur.addColorStop(1, '#d2e1ff00');
+    snowBrush.fillStyle = snowBlur;
+    snowBrush.fillRect(0, 0, 32, 32);
+    const colors = ['#f0b4c9', '#ffe2e3', '#fbd1b0', '#fff2e7'];
+    // A hanging ornament is a hollow cage of beads. Store its meridians in 3D so
+    // rotating the tree also turns the highlights and the open spaces between them.
+    function makePendant(drop) {
+      const beads = [];
+      function bead(latitude, longitude, trim = false) {
+        const width = Math.sin(latitude) ** (drop ? 1.45 : 1);
+        beads.push({ x: width * Math.sin(longitude), z: width * Math.cos(longitude),
+          y: -Math.cos(latitude) * (drop ? 1.26 : 1), size: .58 + random() * .60, trim });
+      }
+      for (let rib = 0; rib < 7; rib++) {
+        for (let row = 1; row < 11; row++) {
+          const latitude = Math.PI * row / 11;
+          bead(latitude, rib * TAU / 7 + (drop ? Math.cos(latitude) * .34 : 0));
+        }
+      }
+      for (let i = 0; i < 28; i++) {
+        const longitude = TAU * i / 28;
+        bead(Math.PI * .52 + .16 * Math.sin(longitude * (drop ? 2 : 3)), longitude, true);
+      }
+      for (let i = 0; i < 5; i++) beads.push({ x: 0, z: 0, y: -(drop ? 1.26 : 1) - i * .16, size: i ? .62 : 1.3, trim: true });
+      return beads;
+    }
+    const pendantShapes = [makePendant(false), makePendant(true)];
+    const ornaments = [];
+    for (const [level, height] of [.24, .405, .565, .727, .90].entries()) {
+      const count = 2 + Math.floor(level / 2);
+      for (let i = 0; i < count; i++) {
+        const t = height + (random() - .5) * .035;
+        ornaments.push({ t, angle: i * TAU / count + level * 2.42 + .48 + (random() - .5) * .24,
+          radius: t ** .86 * (.94 + random() * .07), drop: (level + i) % 2,
+          ruby: (level + 2 * i) % 3 !== 1, scale: (.7 + .32 * Math.sqrt(t)) * (.92 + .14 * random()), phase: random() * TAU });
+      }
+    }
+    const bulbs = Array.from({ length: 38 }, (_, i) => {
+      const t = .026 + .955 * Math.sqrt((i + .4) / 38);
+      return { t, angle: ribbonAngle(t) + .135, radius: ribbonRadius(t) * 1.04,
+        phase: random() * TAU, scale: .63 + random() * .67 };
+    });
+
+    function makeCrown() {
+      const points = [];
+      const corners = Array.from({ length: 10 }, (_, i) => {
+        const angle = i * Math.PI / 5 - Math.PI / 2;
+        const radius = i % 2 ? .455 : 1;
+        return { x: Math.cos(angle) * radius, y: Math.sin(angle) * radius };
+      });
+      function add(x, y, brightness) { points.push({ ...particle(), x, y, brightness }); }
+      for (let i = 0; i < corners.length; i++) {
+        const a = corners[i], b = corners[(i + 1) % 10];
+        for (let j = 0; j < 13; j++) {
+          const t = j / 13;
+          add(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, .92);
+        }
+        for (let j = 1; j <= (i % 2 ? 5 : 10); j++) {
+          const t = j / (i % 2 ? 6 : 11);
+          add(a.x * t, a.y * t, i % 2 ? .45 : .76);
+        }
+        for (let j = 0; j < 9; j++) {
+          const t = random(), r = Math.sqrt(random());
+          add((a.x * t + b.x * (1 - t)) * r, (a.y * t + b.y * (1 - t)) * r, .27 + .37 * random());
+        }
+      }
+      return points;
+    }
+    const crown = makeCrown();
+    const distantDust = Array.from({ length: 1800 }, () => ({
+      x: random() * 2 - 1, depth: random(), size: random() ** 2.5,
+      light: random(), phase: random() * TAU, warm: random() > .37,
+    }));
+    let width, height, treeX, baseY, starY, treeRadius, worldHeight, horizonY, quality, cameraDistance;
+    const introEnd = 8.05;
+    let clock = preference.matches ? introEnd : 0;
+    const startAngle = 2.36;
+    const crystalAngle = 1.55;
+    let rotation = startAngle + Math.min(clock, introEnd) * .55;
+    let heldPointer = null;
+    let lastDragX = 0;
+    let holdUntil = 0;
+    let angleLabel = -1;
+    let crystalVisible = false;
+    let wind = null;
+    let formationComplete = false;
+    let lastFrame = null;
+    let frameId = 0;
+    let wishTime = -10;
+    let paused = preference.matches;
+
+    function ease(value) {
+      const t = Math.min(1, Math.max(0, value));
+      return t * t * (3 - 2 * t);
+    }
+
     function trimField(value, limit) {
       const text = String(value || '').replace(/\s+/gu, ' ').trim().slice(0, limit);
       return text.replace(/[\uD800-\uDBFF]$/u, '');
@@ -387,8 +598,81 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
     showDetails(linkDetails());
 
+    function resize() {
+      width = card.clientWidth;
+      const mobile = mobileLayout.matches;
+      const greeting = document.querySelector('.greeting');
+      const greetingBottom = greeting.offsetTop + greeting.offsetHeight;
+      height = card.clientHeight;
+      const shortLandscape = !mobile && height <= 510;
+      treeRadius = mobile ? Math.min(width * .32, 176)
+        : Math.min(width * .196, height * (shortLandscape ? .207 : .234));
+      worldHeight = treeRadius * treeProportions;
+      cameraDistance = Math.max(780, treeRadius * 8.8);
+      const tipOffset = worldHeight * viewRise * treePerspective(0, 0) + Math.max(14, Math.min(23, treeRadius * .105));
+      const frontDepth = treeRadius * 1.10;
+      const frontOffset = frontDepth * viewPitch * treePerspective(1, frontDepth);
+      if (mobile) {
+        const minimumHeight = Math.ceil(greetingBottom + 52 + tipOffset + frontOffset + 106);
+        card.style.setProperty('--content-height', `${minimumHeight}px`);
+        height = card.clientHeight;
+      }
+      const ratio = Math.min(devicePixelRatio || 1, width <= 760 ? 1.8 : 2);
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      treeX = width * (mobile ? .5 : .714);
+      baseY = mobile ? Math.max(height * .555, greetingBottom + 52 + tipOffset)
+        : height * (shortLandscape ? .535 : .554);
+      starY = baseY - tipOffset;
+      horizonY = baseY - Math.min(treeRadius * 1.27, height * .28);
+      quality = Math.max(.44, Math.min(1, treeRadius / (mobile ? 160 : 172)));
+      const frontY = baseY + frontOffset;
+      const hintLimit = document.querySelector('.bottom').offsetTop - 16;
+      const hintY = Math.min(frontY + 26, hintLimit);
+      card.style.setProperty('--tree-x', `${treeX}px`);
+      card.style.setProperty('--star-y', `${starY}px`);
+      card.style.setProperty('--ground-y', `${baseY}px`);
+      card.style.setProperty('--hint-y', `${hintY}px`);
+      const turnTop = Math.min(starY - 13, baseY - treeRadius * 1.12);
+      card.style.setProperty('--turn-top', `${turnTop}px`);
+      card.style.setProperty('--turn-width', `${Math.min(width * .85, treeRadius * 2.85)}px`);
+      card.style.setProperty('--turn-height', `${Math.max(44, frontY - turnTop)}px`);
+      for (const trail of leaders.values()) trail.length = 0;
+      render();
+    }
+
+    function shimmer(point, speed = 1) {
+      return .55 + .45 * Math.sin(clock * speed + point.phase) ** 2;
+    }
+
+    // Vertical height shortens as the camera pitches down. The upper branches
+    // are also closer to the camera, so they have a larger perspective scale.
+    function treePerspective(t, depth) {
+      return 1 + (depth * viewRise + (1 - t) * worldHeight * viewPitch) / cameraDistance;
+    }
+
+    function treeY(t, depth, scale) {
+      return baseY + (depth * viewPitch - (1 - t) * worldHeight * viewRise) * scale;
+    }
+
+    function groundY(depth, scale) {
+      return baseY + treeRadius * .08 + depth * viewPitch * scale;
+    }
+
+    function light(x, y, size, opacity, color) {
+      ctx.globalAlpha = Math.min(1, opacity);
+      ctx.fillStyle = color;
+      ctx.fillRect(x - size / 2, y - size / 2, size, size);
+    }
+
+    function halo(x, y, size, opacity) {
+      ctx.globalAlpha = Math.min(1, opacity);
+      ctx.drawImage(glow, x - size / 2, y - size / 2, size, size);
+    }
+
     function drawSnow(foreground) {
-      const windAge = wind ? ambient - wind.time : Infinity;
+      const windAge = wind ? clock - wind.time : Infinity;
       const travelWidth = width + 52;
       const screenScale = Math.max(.86, Math.min(1.18, width / 680));
       ctx.fillStyle = foreground ? '#eef6ff' : '#d9e7ff';
@@ -397,11 +681,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         const depth = point.altitude;
         if ((depth > .62) !== foreground) continue;
         const near = depth * depth;
-        const sway = Math.sin(ambient * (.76 + point.drift * .62) + point.phase);
-        const slide = point.x * travelWidth + ambient * (4 + near * 19) + sway * (4 + near * 18);
+        const sway = Math.sin(clock * (.76 + point.drift * .62) + point.phase);
+        const slide = point.x * travelWidth + clock * (4 + near * 19) + sway * (4 + near * 18);
         let x = (slide % travelWidth + travelWidth) % travelWidth - 26;
         const fall = .012 + near * .091 + point.speed * .61;
-        let y = ((point.y + ambient * fall) % 1) * (height + 44) - 22;
+        let y = ((point.y + clock * fall) % 1) * (height + 44) - 22;
         if (windAge < 1.2 && depth > .48) {
           const dx = x - wind.x;
           const dy = y - wind.y;
@@ -425,400 +709,460 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       }
     }
 
-
-const tree = (ctx => {
-const width = 942, height = 530, treeX = 471, treeTop = 81, treeBase = 482;
-const giftSize = 56, giftY = 345;
-const TAU = Math.PI * 2;
-const TREE_START = 2.4, TREE_END = 7.48, GARLAND_START = 8.35, GARLAND_END = 11.6;
-const HEART_START = 11.77;
-const clamp = value => Math.max(0, Math.min(1, value));
-const mix = (a, b, fraction) => a + (b - a) * fraction;
-const ease = value => { const u = clamp(value); return u * u * (3 - 2 * u); };
-let started = false, sceneTime = 0, ambient = 0, pixelScale = 1, layers;
-let seed = 246775;
-function random() {
-  seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-  return seed / 4294967296;
-}
-function newCanvas(w, h) {
-  const tile = document.createElement('canvas');
-  tile.width = Math.max(1, Math.round(w));
-  tile.height = Math.max(1, Math.round(h));
-  return tile;
-}
-function sprite(stops) {
-  const tile = newCanvas(128, 128), brush = tile.getContext('2d');
-  const gradient = brush.createRadialGradient(64, 64, 0, 64, 64, 64);
-  for (const [at, tint] of stops) gradient.addColorStop(at, tint);
-  brush.fillStyle = gradient;
-  brush.fillRect(0, 0, 128, 128);
-  return tile;
-}
-const rose = sprite([[0,'#fff9fa'],[.09,'#ffe1f1e5'],[.25,'#ffb8d99c'],[.50,'#ef7ab842'],[.76,'#d8549b12'],[1,'#cb559900']]);
-const floorGlow = sprite([[0,'#fff7fa'],[.25,'#ffe0f2e8'],[.55,'#ffa6d489'],[.80,'#f17dbb3a'],[1,'#b84f9500']]);
-function light(x,y,size,alpha,color) {
-  ctx.globalAlpha = clamp(alpha);
-  ctx.fillStyle = color;
-  ctx.fillRect(x-size*.5,y-size*.5,size,size);
-}
-function glow(tile,x,y,w,h,alpha) {
-  ctx.globalAlpha = clamp(alpha);
-  ctx.drawImage(tile,x-w*.5,y-h*.5,w,h);
-}
-function star(x,y,size,strength) {
-  glow(rose,x,y,size*3.6,size*3.6,strength*.66);
-  ctx.globalAlpha = clamp(strength);
-  ctx.fillStyle = '#fff5ff';
-  ctx.beginPath();
-  ctx.moveTo(x,y-size); ctx.lineTo(x+size*.14,y-size*.14);
-  ctx.lineTo(x+size*.85,y); ctx.lineTo(x+size*.14,y+size*.14);
-  ctx.lineTo(x,y+size); ctx.lineTo(x-size*.14,y+size*.14);
-  ctx.lineTo(x-size*.85,y); ctx.lineTo(x-size*.14,y-size*.14);
-  ctx.closePath(); ctx.fill();
-}
-    function polygon(color, coordinates) {
-      ctx.fillStyle = color;
-      ctx.beginPath();
-      ctx.moveTo(coordinates[0], coordinates[1]);
-      for (let i = 2; i < coordinates.length; i += 2) ctx.lineTo(coordinates[i], coordinates[i + 1]);
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    function drawGift() {
-      const travel = started ? ease((sceneTime - .25) / 1.25) : 0;
-      const unseal = started ? ease(sceneTime / .57) * (1 - ease((sceneTime - .8) / .84)) : 0;
-      const x = treeX;
-      const bob = Math.sin(ambient * 1.9) * 3.2 * (1 - travel);
-      const y = mix(giftY + bob, 510, travel);
-      const size = giftSize * (1 - .60 * travel);
-      const pulse = .75 + .25 * Math.sin(ambient * 2);
-      glow(rose, x, y - size * .17, size * 4.7, size * 4.7, .25 + .15 * pulse * (1 - travel));
-      glow(rose, x, y - size * .22, size * 8.0, size * .40, .86 * (1 - travel));
-      ctx.save();
-      ctx.translate(x, y);
-      ctx.scale(size, size);
-      ctx.globalAlpha = 1;
-      const left = ctx.createLinearGradient(-.62, 0, .14, .9);
-      left.addColorStop(0, '#fff1fa'); left.addColorStop(.61, '#e6bdd6'); left.addColorStop(1, '#bc96b6');
-      const right = ctx.createLinearGradient(0, .42, .67, .09);
-      right.addColorStop(0, '#987b98'); right.addColorStop(.57, '#c8aac0'); right.addColorStop(1, '#f4d4e1');
-      polygon(left, [-.58, -.06, 0, .15, 0, .72, -.58, .51]);
-      polygon(right, [0, .15, .58, -.06, .58, .51, 0, .72]);
-      polygon('#421c3b', [-.59, -.08, 0, -.29, .59, -.08, 0, .15]);
-      polygon('#ffe1c7', [-.38, .015, -.24, .066, -.24, .635, -.38, .584]);
-      polygon('#d58d88', [.24, .067, .38, .015, .38, .584, .24, .635]);
-      ctx.globalAlpha = .46;
-      ctx.strokeStyle = '#ffd9df'; ctx.lineWidth = .013;
-      ctx.beginPath();
-      ctx.moveTo(-.58, .49); ctx.lineTo(0, .702); ctx.lineTo(.58, .49);
-      ctx.stroke();
-      if (unseal > 0) glow(rose, 0, -.11, 2.15, 1.3, .78 * unseal);
-      ctx.globalAlpha = 1;
-      const rise = Math.sin(unseal * Math.PI);
-      ctx.translate(unseal * .58, -rise * .98 - unseal * .34 - .105 * (1 - travel));
-      ctx.rotate(unseal * .72);
-      polygon('#edabc0', [-.64, -.25, 0, -.023, 0, .18, -.64, -.055]);
-      polygon('#b96687', [0, -.023, .64, -.25, .64, -.055, 0, .18]);
-      polygon('#ffe2df', [-.64, -.25, 0, -.493, .64, -.25, 0, -.023]);
-      polygon('#ffcbb3', [-.45, -.325, -.31, -.379, .341, -.144, .198, -.092]);
-      polygon('#fff0d6', [-.34, -.132, -.197, -.079, .448, -.323, .31, -.375]);
-      polygon('#ffdbc2', [-.34, -.132, -.197, -.079, -.197, .105, -.34, .052]);
-      polygon('#ffd2b6', [.198, -.092, .341, -.144, .341, .06, .198, .112]);
-      ctx.strokeStyle = '#ffe6cf'; ctx.lineWidth = .059; ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(0, -.269);
-      ctx.bezierCurveTo(-.43, -.29, -.54, -.70, -.29, -.65);
-      ctx.bezierCurveTo(-.15, -.62, -.045, -.41, 0, -.269);
-      ctx.bezierCurveTo(.12, -.59, .38, -.78, .44, -.58);
-      ctx.bezierCurveTo(.50, -.40, .25, -.27, 0, -.269);
-      ctx.stroke();
-      light(0, -.27, .09, 1, '#fff1de');
-      ctx.restore();
-      ctx.globalCompositeOperation = 'lighter';
-      glow(rose, x, y - size * .10, size * 2.7, size * 1.68, .93 * (1 - travel));
-      glow(rose, x, y - size * .10, size * 6.3, size * .15, .82 * (1 - travel));
-      ctx.globalCompositeOperation = 'source-over';
-    }
-
-
-
-const orbitGrains = Array.from({length:1450}, () => ({
-  x:random()*width,y:random()*height,z:random()**2,phase:random()*TAU, size:random()**2,
-}));
-function makeRing(upper) {
-  const tile=newCanvas(704*pixelScale,172*pixelScale), brush=tile.getContext('2d');
-  brush.scale(tile.width/704,tile.height/172);
-  brush.globalCompositeOperation='lighter';
-  const count=upper?11500:61000;
-  for(let i=0;i<count;i++) {
-    const a=random()*TAU, spread=random()+random()+random()-1.5, grain=random()**4;
-    const radius=upper ? 300+spread*5 : (random()<.46?237+spread*46:Math.sqrt(random())*311)+spread*7;
-    const front=Math.sin(a);
-    const x=352+Math.cos(a)*radius;
-    const y=86+front*radius*(upper ? .14 : .192)+spread*(upper?12:9);
-    const size=.52+grain*(upper?2.04:1.5);
-    brush.globalAlpha=(.22+grain*.72)*(upper ? .75+.25*Math.cos(a-.35) : .93);
-    brush.fillStyle=grain>.68?'#fff0fa':upper?'#e39ac5':'#faacd5';
-    brush.fillRect(x,y,size,size);
-  }
-  return tile;
-}
-function makeFloor() {
-  const tile=newCanvas(width*pixelScale,85*pixelScale), brush=tile.getContext('2d');
-  brush.scale(tile.width/width,tile.height/85);
-  for(let i=0;i<12200;i++) {
-    const a=random()*TAU,r=(random()<.25?.38+(random()+random()-1)*.07:random()**.73)*460;
-    const x=treeX+Math.cos(a)*r,y=43+Math.sin(a)*r*.095+(random()+random()-1)*8;
-    const grain=random()**3;
-    brush.globalAlpha=(1-Math.min(1,r/470))*(.14+.76*grain);
-    brush.fillStyle=grain>.75?'#f9d8e6':'#c582ac';
-    brush.fillRect(x,y,.34+grain*.92,.34+grain*.92);
-  }
-  return tile;
-}
-function drawFloor() {
-  const amount=ease((sceneTime-1.7)/2.3);
-  if(!amount) return;
-  glow(rose,treeX,509,890,62,amount*.30);
-  glow(floorGlow,treeX,509,235,24,amount*.77);
-  ctx.globalAlpha=amount;
-  ctx.drawImage(layers.floor,0,466,width,85);
-}
-function drawOpening() {
-  const amount=ease((sceneTime-.09)/.58)*(1-ease((sceneTime-2.45)/1.52));
-  if(!amount) return;
-  const expand=ease((sceneTime-.20)/1.24);
-  const lowerY=mix(giftY,383,expand)+ease((sceneTime-2.22)/1.48)*114;
-  const lift=ease((sceneTime-.36)/1.47);
-  const upperY=lowerY-164*lift;
-  const scale=.03+.97*expand;
-  const pulse=.94+.06*Math.sin(sceneTime*4.2);
-  ctx.globalCompositeOperation='lighter';
-  glow(floorGlow,treeX,lowerY,680*scale,142*scale,amount*.98);
-  glow(floorGlow,treeX-92*scale,lowerY,409*scale,102*scale,amount*.72);
-  glow(floorGlow,treeX+92*scale,lowerY,409*scale,102*scale,amount*.72);
-  glow(layers.disk,treeX,lowerY,704*scale,172*scale,amount);
-  glow(layers.upper,treeX,upperY,704*scale,172*scale,amount);
-  const u=ease((sceneTime-.23)/2.38);
-  const headY=mix(lowerY,upperY-16,u);
-  const headX=treeX+Math.sin(u*TAU*1.45)*38*Math.sin(Math.PI*u);
-  for(let i=0;i<520;i++) {
-    const p=orbitGrains[i],v=i/520, phase=v*TAU*1.35+sceneTime*2;
-    const x=mix(treeX,headX,v)+Math.sin(phase)*38*Math.sin(Math.PI*v);
-    const y=mix(lowerY,headY,v);
-    light(x+(p.x/width-.5)*24,y+(p.y/height-.5)*20,.5+p.size*1.25,amount*(.18+.53*p.size),'#ffcfeb');
-    if(i%3===0) light(x,y,1,amount*.68,'#ffe4f2');
-  }
-  glow(rose,headX,headY,126*pulse,143*pulse,amount);
-  glow(rose,headX,headY,49*pulse,69*pulse,amount);
-  ctx.globalCompositeOperation='source-over';
-}
-// The fir is built from a cloud of points in world space. No canopy image is drawn.
-const crownBase = 472;
-const crownHeight = 388;
-const tiers = [0, .107, .222, .343, .462, .575, .676, .766, .846, .914, .963];
-const pineColors = ['#ce81ab', '#e7a3c1', '#f7c1d7', '#ffe2ed', '#fff1f8'];
-const branchGrains = pineColors.map(() => []);
-const flicker = new Float32Array(16);
-
-for (let i = 0; i < 22400; i++) {
-  const tier = Math.min(tiers.length - 1, Math.floor(random() ** 1.83 * tiers.length));
-  const root = tiers[tier];
-  const spread = (1 - root) ** .89;
-  const branchCount = 7 + Math.floor(spread * 10);
-  const branch = Math.floor(random() * branchCount);
-  const around = (branch / branchCount + tier * .372) * TAU;
-  const tip = Math.cos(branch * 2.748 + tier * 3.88);
-  const outward = .10 + .90 * random() ** .46;
-  const side = random() + random() - 1;
-  const angle = around + side * TAU / branchCount * (.34 + .51 * (1 - outward));
-  const feather = 1 - Math.abs(side) * (.10 + .10 * outward);
-  const depth = 176 * spread * outward * feather * (.94 + tip * .06);
-  const height = Math.min(1.015, root + (.14 - root * .054) * (1 - outward)
-    + side ** 2 * .024 + (random() + random() - 1) * .042 - tip * .014 * outward);
-  const fleck = random() ** 4;
-  const tipLight = outward ** 3;
-  const tone = Math.min(4, Math.floor(random() * 4.2 + fleck * .72 + tipLight * .60));
-  branchGrains[tone].push({
-    x: depth * Math.sin(angle), z: depth * Math.cos(angle), height,
-    phase: Math.floor(random() * flicker.length), orbit: random() * TAU, drift: random(),
-    reach: 29 + random() ** .61 * 230, fleck, tipLight,
-    delay: TREE_START + height * 3.5 + random() * .77,
-  });
-}
-
-const garlandGrains = Array.from({ length: 4600 }, (_, index) => ({
-  u: (index + random()) / 4600,
-  angle: (random() + random() - 1) * .125,
-  drift: random() + random() - 1,
-  light: random() ** 2,
-  phase: Math.floor(random() * flicker.length),
-}));
-
-function drawTree() {
-  if (sceneTime < TREE_START - .6) return;
-  const angle = ambient * .17 + .38;
-  const sin = Math.sin(angle), cos = Math.cos(angle);
-  const early = sceneTime < TREE_END;
-  for (let i = 0; i < flicker.length; i++) {
-    flicker[i] = .71 + .29 * Math.sin(ambient * 2 + i * TAU / flicker.length) ** 2;
-  }
-  const entering = ease((sceneTime - TREE_START + .60) / 1.24);
-  const looseCloud = entering * (1 - ease((sceneTime - 5.6) / 1.8));
-  for (let tone = 0; tone < branchGrains.length; tone++) {
-    ctx.fillStyle = pineColors[tone];
-    const grains = branchGrains[tone];
-    for (let i = 0; i < grains.length; i++) {
-      const p = grains[i];
-      const settled = early ? ease((sceneTime - p.delay + .56) / 1.33) : 1;
-      if (settled === 0 && i % 5 !== 0) continue;
-      const front = p.z * cos - p.x * sin;
-      const targetX = (p.x * cos + p.z * sin) * (1 + front / 1600);
-      const targetY = crownBase - p.height * crownHeight + front * .151;
-      const shimmer = flicker[p.phase];
-      const free = 1 - settled;
-      let x = treeX + targetX;
-      let y = targetY + (shimmer - .85) * p.drift * 2.6;
-      if (free > 0) {
-        const spin = p.orbit + sceneTime * (.78 + .50 * p.drift) + settled * 2.32
-          + Math.sin(p.orbit) * settled + p.height * TAU * 1.4;
-        const reach = p.reach * (1 - .34 * settled);
-        x = mix(treeX + Math.sin(spin) * reach, x, settled);
-        const lift = Math.sin(Math.PI * settled) * (35 + p.drift * 48);
-        y = mix(493 + Math.cos(spin) * reach * .15 - p.drift * 47, y, settled) - lift;
+    function drawDistantGround(amount) {
+      const portrait = mobileLayout.matches;
+      const halfWidth = Math.max(width * (portrait ? .72 : .84), treeRadius * (portrait ? 2.55 : 3.8));
+      const foregroundDepth = height - horizonY + 15;
+      const count = Math.floor(distantDust.length * Math.max(.56, quality));
+      for (let i = 0; i < count; i++) {
+        const point = distantDust[i];
+        const depth = point.depth;
+        const drift = Math.sin(clock * .22 + point.phase);
+        const x = treeX + point.x * halfWidth * (.48 + depth * .79) + drift * (2 + depth * 5);
+        if (x < -3 || x > width + 3) continue;
+        const y = horizonY + depth ** 1.78 * foregroundDepth + drift * depth * 1.8;
+        const atmosphere = ease(depth / .46) * (1 - .54 * ease((depth - .76) / .24));
+        const shimmer = .79 + .21 * Math.sin(clock * .72 + point.phase);
+        const opacity = amount * atmosphere * (.07 + point.light * (portrait ? .56 : .47)) * shimmer;
+        const size = .42 + point.size * (.45 + depth * 2.4);
+        if (point.size > .96 && depth > .75) halo(x, y, size * 7, opacity * .27);
+        light(x, y, size, opacity, point.warm ? '#eac0a5' : '#c4c8cf');
       }
-      const near = .73 + front / 580;
-      const size = (.65 + p.fleck * 1.29 + p.tipLight * .19) * (1 + front / 1200);
-      ctx.globalAlpha = Math.min(1, shimmer * (settled * (.31 + .39 * p.fleck + .36 * p.tipLight) * near
-        + free * looseCloud * (.16 + .46 * p.fleck)));
-      ctx.fillRect(x - size * .5, y - size * .5, size, size);
     }
-  }
-  const bright = branchGrains.at(-1);
-  for (let i = 12; i < bright.length; i += 83) {
-    const p = bright[i];
-    if (sceneTime < p.delay + .62) continue;
-    const flash = Math.max(0, Math.sin(ambient * (1.2 + p.drift) + p.orbit)) ** 8;
-    if (flash < .12) continue;
-    const z = p.z * cos - p.x * sin;
-    const x = treeX + (p.x * cos + p.z * sin) * (1 + z / 1600);
-    const y = crownBase - p.height * crownHeight + z * .151;
-    star(x, y, 1.2 + flash * 2.8, flash * .82);
-  }
-}
 
-function ribbonPoint(u, offset = 0, spread = 0) {
-  const a = -1.84 + u * TAU * 5.35 + ambient * .17 + offset;
-  const r = 172 * (1 - u) ** .88 + spread * 3;
-  const front = Math.cos(a);
-  return {
-    x: treeX + Math.sin(a) * r * (1 + r * front / 1680),
-    y: 469 - u * 384 + front * r * .123 + spread * (5.2 - u * 3.2), front,
-  };
-}
-
-function drawGarland() {
-  const progress = clamp((sceneTime - GARLAND_START) / (GARLAND_END - GARLAND_START));
-  if (!progress) return;
-  for (let i = 0; i < garlandGrains.length; i++) {
-    const p = garlandGrains[i];
-    if (p.u > progress) break;
-    const point = ribbonPoint(p.u, p.angle, p.drift);
-    const front = .17 + .83 * ease((point.front + .26) / 1.16);
-    const intensity = front * (.30 + p.light * .70) * flicker[p.phase];
-    light(point.x, point.y, .6 + p.light * 1.59, intensity, p.light > .63 ? '#fff0fa' : '#ffaad4');
-    if (i % 7 === 0 && front > .36) glow(rose, point.x, point.y, 12, 13, intensity * .54);
-  }
-  for (let i = 0; i < 1170 * progress; i++) {
-    const u = i / 1170;
-    const point = ribbonPoint(u);
-    const intensity = ease((point.front + .28) / 1.20);
-    if (intensity > .04) {
-      light(point.x, point.y, 1.05 + (1 - u) * .68, intensity * .76, '#ffe0f0');
-      if (i % 8 === 0) glow(rose, point.x, point.y, 18, 16, intensity * .52);
-    }
-  }
-  if (progress < 1) {
-    const point = ribbonPoint(progress);
-    const intensity = ease(progress * 14) * ease((point.front + .54) / 1.20);
-    glow(rose, point.x, point.y, 42, 40, intensity);
-    star(point.x, point.y, 4.6, intensity);
-  }
-}
-const heart=Array.from({length:1050},()=>{
-  const a=random()*TAU,r=random()<.56?.92+random()*.11:Math.sqrt(random());
-  return {x:Math.sin(a)**3*r,y:-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a)+2.4)/17*r,
-    phase:random()*TAU,size:random()**2,drift:random()};
-});
-function drawHeart() {
-  if(sceneTime<HEART_START) return;
-  const gather=ease((sceneTime-HEART_START)/1.13), unit=25.5*(1+.028*Math.sin(ambient*2.5));
-  glow(rose,treeX,56,69,58,.29*gather);
-  for(const p of heart) {
-    const loose=1-ease((sceneTime-HEART_START-p.drift*.20)/.87);
-    const x=treeX+p.x*unit+Math.sin(p.phase+ambient)*21*loose;
-    const y=56+p.y*unit+(24+Math.cos(p.phase)*12)*loose;
-    light(x,y,.54+1.32*p.size,gather*(.45+.62*p.size),p.size>.58?'#fff0f6':'#f6a8cd');
-  }
-}
-
-return {
-  resize(scale) {
-    const next = Math.max(.75, Math.min(3, Math.ceil(scale * 4) / 4));
-    if (layers && pixelScale === next) return;
-    pixelScale = next;
-    seed = 807409;
-    layers = { upper: makeRing(true), disk: makeRing(false), floor: makeFloor() };
-  },
-  draw(isOpen, time, now, wishAge) {
-    started = isOpen;
-    sceneTime = time;
-    ambient = now;
-    if (started && layers) {
-      drawFloor();
-      drawTree();
+    function drawGround(amount, rippleAge, forming) {
       ctx.save();
-      ctx.translate(treeX, 0);
-      ctx.scale(.77, 1);
-      ctx.translate(-treeX, 0);
-      drawOpening();
+      ctx.translate(treeX, groundY(0, 1));
+      ctx.scale(1, viewPitch);
+      const spread = treeRadius * 2.85;
+      const mist = ctx.createRadialGradient(0, 0, 0, 0, 0, spread);
+      mist.addColorStop(0, '#c57b801c');
+      mist.addColorStop(.48, '#ac716617');
+      mist.addColorStop(1, '#94585c00');
+      ctx.fillStyle = mist;
+      ctx.globalAlpha = amount;
+      ctx.fillRect(-spread, -spread, spread * 2, spread * 2);
       ctx.restore();
-      drawGarland();
-      drawHeart();
-      if (wishAge >= 0 && wishAge < 2.7) {
-        const front = clamp(wishAge / 2.15);
-        const tail = Math.max(0, front - .22);
-        const fade = 1 - ease((wishAge - 2.15) / .55);
-        ctx.globalCompositeOperation = 'lighter';
-        glow(rose, treeX, 56, 102, 88, (1 - ease(wishAge / .70)) * .88);
-        for (let i=0; i<140; i++) {
-          const step = mix(tail, front, i / 139);
-          const spot = ribbonPoint(1 - step);
-          const power = fade * ease(i / 139) * (.45 + .50 * Math.max(0, spot.front));
-          light(spot.x, spot.y, .85 + i / 90, power, '#fff3f9');
-          if (i % 6 === 0) glow(rose, spot.x, spot.y, 22, 18, power);
+
+      const progress = Math.min(1, Math.max(0, rippleAge / (forming ? 1.22 : 1.56)));
+      const waveRadius = forming ? 1.02 + 1.55 * (1 - ease(progress)) : .12 + 2.19 * (1 - (1 - progress) ** 1.65);
+      const strength = ease(progress / .15) * (1 - ease((progress - .27) / .73));
+      for (let i = 0, count = Math.floor(ground.length * quality); i < count; i++) {
+        const point = ground[i];
+        const angle = point.angle + clock * .043;
+        const distance = point.radius * treeRadius;
+        const z = Math.cos(angle) * distance;
+        const perspective = treePerspective(1, z);
+        const x = treeX + Math.sin(angle) * distance * perspective;
+        const y = groundY(z, perspective);
+        if (x < 0 || x > width || y < 0 || y > height) continue;
+        const fade = Math.max(0, 1 - (point.radius / 3.1) ** 1.8);
+        const wave = strength * Math.max(0, 1 - Math.abs(point.radius - waveRadius) / .16);
+        const opacity = amount * fade * (.08 + point.light * .47) * shimmer(point, .72) + wave * .84;
+        const size = (.54 + point.size ** 3 * 1.44) * perspective;
+        if (point.size > .987) halo(x, y, size * 7, opacity * .44);
+        light(x, y, size, opacity, wave > .24 ? '#ffe2ad' : colors[point.tone > .38 ? 2 : 0]);
+      }
+      const rimLight = amount * ease((clock - 1.2) / 2.6);
+      if (rimLight) {
+        for (const grain of ripple) {
+          const angle = grain.angle + clock * .066;
+          const radius = (1.28 + grain.offset * 1.65 + Math.sin(angle * 4) * .035) * treeRadius;
+          const z = radius * Math.cos(angle), p = treePerspective(1, z);
+          const fade = .43 + .57 * Math.sin(angle * 2 + .8) ** 2;
+          light(treeX + radius * Math.sin(angle) * p, groundY(z, p), grain.size * p,
+            rimLight * fade * (.09 + grain.size * .24), '#eacaaa');
         }
-        const tip = ribbonPoint(1 - front);
-        star(tip.x, tip.y, 5, fade);
-        ctx.globalCompositeOperation = 'source-over';
-        glow(rose, treeX, 505, 360, 28, ease((wishAge - 1.85) / .30) * fade);
+      }
+      if (!strength) return;
+      for (const [i, grain] of ripple.entries()) {
+        const turn = forming ? (progress * 1.3 + i / ripple.length * .56) : 0;
+        const angle = grain.angle + turn;
+        const radius = (waveRadius + grain.offset + (forming ? .26 * Math.sin(angle * 2 + clock * 2.7) : 0)) * treeRadius;
+        const z = radius * Math.cos(angle);
+        const p = treePerspective(1, z);
+        const x = treeX + radius * Math.sin(angle) * p, y = groundY(z, p);
+        if (!forming && i % 7 === 0) halo(x, y, grain.size * p * 13, strength * .38);
+        light(x, y, grain.size * (1 + .46 * strength), strength * (.32 + grain.size * .55), '#ffe3b4');
       }
     }
-  if(!started || sceneTime<1.23 || sceneTime>2.42) {
-    // The flare briefly envelopes the gift. It settles beneath the first boughs.
-    ctx.save();
-    const boxFade=sceneTime<1.23 ? 1-ease((sceneTime-.70)/.52) : ease((sceneTime-2.42)/.73);
-    ctx.filter=started && boxFade<1 ? `opacity(${boxFade})` : 'none';
-    drawGift();
-    ctx.restore();
-  }
 
-  },
-};
+    // Small diffraction points appear only on a few grains as they catch the light.
+    function glint(x, y, radius, power) {
+      for (let i = 1; i <= 4; i++) {
+        const offset = radius * i / 4;
+        const size = Math.max(.48, radius * .15 * (1 - i / 7));
+        const alpha = power * (1 - i / 5);
+        light(x - offset, y, size, alpha, '#ffe7c6');
+        light(x + offset, y, size, alpha, '#ffe7c6');
+        light(x, y - offset * 1.24, size, alpha, '#fff0d7');
+        light(x, y + offset * 1.24, size, alpha, '#fff0d7');
+      }
+    }
 
-})(ctx);
+    function drawDressings(front) {
+      for (const o of ornaments) {
+        const heading = rotation + o.angle, near = Math.cos(heading);
+        if ((near >= 0) !== front) continue;
+        const age = liftAge(o.t);
+        const gather = ease((age - .12) / .84);
+        if (!gather) continue;
+        const depth = treeRadius * o.radius * near, p = treePerspective(o.t, depth);
+        const x = treeX + Math.sin(heading) * treeRadius * o.radius * p;
+        const y = treeY(o.t, depth, p);
+        const size = Math.max(3.6, Math.min(15, treeRadius * .065)) * o.scale * p;
+        const swing = Math.sin(clock * .98 + o.phase) * .055;
+        const theta = rotation + o.phase + (1 - gather) * 1.7;
+        const sin = Math.sin(theta), cos = Math.cos(theta);
+        const wave = wishGlow(o.t);
+        const opacity = gather * (.38 + .62 * (.5 + .5 * near)) * (1 + wave * .60);
+        for (const bead of pendantShapes[o.drop]) {
+          const beadDepth = bead.z * cos - bead.x * sin;
+          const face = .5 + .5 * beadDepth;
+          const orbit = 1 + (1 - gather) * 1.15;
+          const bx = x + size * ((bead.x * cos + bead.z * sin) * orbit + swing * (1.5 + bead.y));
+          const by = y + size * ((bead.y * viewRise + beadDepth * viewPitch) * orbit + (1 - gather) * .48);
+          const color = bead.trim ? '#ffe5ac' : o.ruby ? (face > .68 ? '#ffc5b8' : '#e47d86') : (face > .68 ? '#ffebc0' : '#e8ac68');
+          const grain = Math.max(.70, size * .16) * bead.size * (.85 + face * .35);
+          light(bx, by, grain, opacity * (.39 + face * .68), color);
+        }
+        const glimmer = shimmer(o, 1.08);
+        halo(x - size * .31, y - size * .56, size * 1.45, opacity * glimmer * .48);
+        if (front && glimmer > .86) glint(x - size * .31, y - size * .56, size * .46, opacity * glimmer * .67);
+      }
+      for (const bulb of bulbs) {
+        const angle = rotation + bulb.angle, near = Math.cos(angle);
+        if ((near >= 0) !== front) continue;
+        const age = liftAge(bulb.t);
+        const gather = ease((age + .08) / .52);
+        if (!gather) continue;
+        const radius = treeRadius * bulb.radius, depth = near * radius;
+        const t = bulb.t * .991, p = treePerspective(t, depth);
+        const x = treeX + Math.sin(angle) * radius * p;
+        const y = treeY(t, depth, p);
+        const pulse = wishGlow(bulb.t);
+        const size = Math.max(.9, Math.min(2.65, treeRadius * .0125)) * bulb.scale;
+        const opacity = gather * (.28 + .72 * (.5 + near * .5)) * (.64 + .36 * shimmer(bulb, 1.45));
+        halo(x, y, size * (9 + 4 * pulse), opacity * (.69 + pulse * .31));
+        light(x, y, size * 1.2, opacity, '#ffe9bd');
+        if (front && bulb.scale > 1.03) glint(x, y, size * (2.5 + pulse), opacity * .74);
+      }
+    }
+
+    function drawTree(points, ribbon, filament = false) {
+      const sin = Math.sin(rotation), cos = Math.cos(rotation);
+      const screenScale = Math.max(.62, Math.min(1.2, treeRadius / 178));
+      const settled = clock >= crownTime + 1.12;
+      for (let i = 0, count = Math.floor(points.length * quality); i < count; i++) {
+        const point = points[i], t = point.height;
+        const age = liftAge(t);
+        const joined = settled ? 1 : ease((age + 1.03 - point.drift * .31) / 1.22);
+        const free = 1 - joined;
+        const localZ = point.z * cos - point.x * sin;
+        const depth = localZ * treeRadius, p = treePerspective(t, depth);
+        const face = .5 + .5 * localZ / Math.max(.001, point.radius);
+        let x = treeX + (point.x * cos + point.z * sin) * treeRadius * p;
+        let y = treeY(t, depth, p);
+        if (free > 0) {
+          // Loose dust swings into a smaller orbit under its target before lifting into place.
+          const orbit = point.phase - clock * (.18 + point.drift * .17) - joined * 3.24;
+          const reach = point.spread * (.68 + .22 * point.drift);
+          const sourceX = treeX * .38 + width * .31 + Math.cos(orbit) * width * reach;
+          const sourceY = height * (point.altitude * 1.36 - .18) + Math.sin(orbit) * height * reach * .23;
+          const curl = Math.sin(joined * Math.PI);
+          x += (sourceX - x) * free + Math.cos(orbit) * treeRadius * .20 * curl;
+          y += (sourceY - y) * free + treeRadius * (.20 + point.drift * .33) * curl;
+        }
+        if (x < -5 || x > width + 5 || y < -5 || y > height + 5) continue;
+        const lit = settled ? 1 : ease((age + .18 - point.drift * .16) / .52);
+        const ignition = settled ? 0 : Math.max(0, 1 - Math.abs(age - .19) / .48);
+        const wishWave = wishGlow(t);
+        const energy = Math.max(ignition, wishWave);
+        const facing = (ribbon ? .28 : .31) + face * (ribbon ? .72 : .69);
+        const baseSize = ribbon ? (filament ? .70 : .59) : (point.frost ? 1.02 : .87);
+        const size = screenScale * (baseSize + point.grain * (ribbon ? 1.56 : 1.80)) * p
+          * (1 + joined * (face - .36) * .33) * (1 + energy * .20);
+        const illumination = joined * facing * (.12 + .88 * lit) + free * (.049 + .34 * point.light ** 3);
+        const opacity = ((point.frost ? .76 : .56) + .50 * point.light) * (.73 + .27 * shimmer(point, 1.12))
+          * illumination * (1 + energy * (ribbon ? 1.9 : 1.38));
+        if (filament && free > .035 && clock > .8) {
+          const trail = leaders.get(point);
+          if (trail) drawTrail(trail, x, y, free);
+        }
+        if (point.size > (ribbon ? .93 : .976)) halo(x, y, size * (ribbon ? 8.2 : 5.7), opacity * (ribbon ? .64 : .46));
+        const color = energy > .34 && joined > .7 ? '#ffe9ba' : joined < .45 ? colors[point.tone > .55 ? 2 : 1] : point.color;
+        light(x, y, size, opacity, color);
+        if (joined > .96 && point.light > .88 && point.size > .979 && face > .58) glint(x, y, size * 2.9, opacity * .78);
+      }
+    }
+
+    // The bright head climbs first, leaving a short tail below it on the spiral.
+    function drawComet(progress) {
+      if (progress <= 0 || progress >= 1.055) return;
+      const power = ease(progress / .048) * (1 - ease((progress - .986) / .069));
+      const scale = Math.max(.64, Math.min(1.15, treeRadius / 178));
+      for (let i = 36; i >= 0; i--) {
+        const travel = progress - i * .0018;
+        if (travel < 0) continue;
+        const t = Math.max(0, 1 - travel);
+        const tether = ease((travel - .965) / .074);
+        const tail = 1 - i / 37;
+        const angle = rotation + ribbonAngle(t);
+        const radius = ribbonRadius(t) * treeRadius, z = Math.cos(angle) * radius;
+        const p = treePerspective(t, z);
+        const x = treeX + Math.sin(angle) * radius * p * (1 - tether);
+        const riseY = treeY(t, z, p);
+        const y = riseY + (starY - riseY) * tether;
+        const opacity = power * tail * (.78 + Math.cos(angle) * .15);
+        light(x, y, scale * (.65 + tail * 2.2), opacity, '#fff2cd');
+        if (i === 0) {
+          halo(x, y, scale * 44, opacity);
+          glint(x, y, scale * 9.3, opacity);
+        }
+      }
+    }
+
+    function drawTrail(trail, x, y, free) {
+      const last = trail[trail.length - 1];
+      if (!last || clock > last.time) trail.push({ x, y, time: clock });
+      while (trail.length && clock - trail[0].time > .22) trail.shift();
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = '#ffd5aa';
+      for (let i = 1; i < trail.length; i++) {
+        const age = Math.max(0, 1 - (clock - trail[i - 1].time) / .22);
+        ctx.globalAlpha = age * .68 * ease(free * 6);
+        ctx.lineWidth = .3 + age * 1.2;
+        ctx.beginPath();
+        ctx.moveTo(trail[i - 1].x, trail[i - 1].y);
+        ctx.lineTo(trail[i].x, trail[i].y);
+        ctx.stroke();
+      }
+      halo(x, y, 16, .72 * ease(free * 6));
+    }
+
+    function drawCrystal() {
+      const delta = rotation - crystalAngle;
+      const cos = Math.cos(delta);
+      const sin = Math.sin(delta);
+      const glowAmount = ease((cos - .90) / .093);
+      const scale = treeRadius * .372;
+      const centerY = treeY(.57, 0, treePerspective(.57, 0));
+      for (const point of crystal) {
+        const x = treeX + (point.x * cos + point.z * sin) * scale;
+        const depth = point.z * cos - point.x * sin;
+        const y = centerY + (point.y + (depth - point.z) * viewPitch) * scale;
+        const size = .55 + point.size * .68 + glowAmount * Math.min(1.1, scale / 50);
+        if (glowAmount > .35 && point.size > .79) halo(x, y, size * 5, glowAmount * .42);
+        light(x, y, size, (.10 + glowAmount * .83) * point.size, glowAmount > .5 ? '#fff0cb' : '#efb9c5');
+      }
+      return glowAmount > .79;
+    }
+
+    function drawStar() {
+      const age = clock - crownTime;
+      if (age <= -.05) return;
+      const ignition = ease((age + .03) / .81);
+      const flash = 1 - ease(Math.abs(age - .67) / .62);
+      const wishAge = clock - wishTime;
+      const wishFlash = Math.max(1 - ease(wishAge / .68), 1 - ease(Math.abs(wishAge - wishTravel) / .48));
+      const size = Math.max(13, Math.min(34, treeRadius * .148)) * (1 + .14 * flash + .10 * wishFlash);
+      const pulse = .89 + Math.sin(clock * 1.85) * .11;
+      const grainScale = Math.max(.61, Math.min(1.2, size / 24));
+      const sway = Math.sin(rotation) * .048, cos = Math.cos(sway), sin = Math.sin(sway);
+      halo(treeX, starY, size * (5.5 + flash), ignition * pulse * (.58 + .10 * flash + .10 * wishFlash));
+      halo(treeX, starY, size * 1.95, ignition * .81);
+      for (const point of crown) {
+        const joined = ease((age - .14 * point.drift) / .69);
+        const free = 1 - joined;
+        let x = treeX + size * (point.x * cos - point.y * sin);
+        let y = starY + size * (point.x * sin + point.y * cos);
+        if (free > 0) {
+          const angle = point.phase + joined * 3.25 + clock * .26;
+          const reach = (.15 + point.spread) * size * 1.62 * free;
+          x += Math.cos(angle) * reach;
+          y += (Math.sin(angle) * reach * .76 + size * .69 * free);
+        }
+        const opacity = ignition * point.brightness * (.76 + shimmer(point, 1.38) * .24) * (.19 + joined * .81);
+        const grain = grainScale * (.65 + point.size * .99) * (1 + .22 * flash);
+        if (point.size > .956) halo(x, y, grain * 6.4, opacity * .51);
+        light(x, y, grain, opacity, point.tone > .57 ? '#fff2ce' : '#f3c17e');
+      }
+      const mount = treeY(0, 0, treePerspective(0, 0)) - starY;
+      const link = ease((age + .17) / .41);
+      for (let i = 0; i < 12; i++) {
+        const t = i / 11;
+        const x = treeX + Math.sin(t * TAU + rotation) * size * .14 * Math.sin(t * Math.PI);
+        const y = starY + size * .60 + (mount - size * .60) * t;
+        light(x, y, grainScale * (1 + .3 * Math.sin(i)), link * (.44 + t * .34), '#f5cc9b');
+      }
+      glint(treeX, starY, size * 1.34, ignition * pulse * (.48 + .26 * flash));
+      light(treeX, starY, Math.max(2.1, size * .15), ignition, '#fff8df');
+    }
+
+    function drawWish() {
+      const age = clock - wishTime - wishTravel + .045;
+      if (age < 0 || age >= 1.4) return;
+      const progress = age / 1.4;
+      const distance = (1 - (1 - progress) ** 2) * treeRadius * .84;
+      for (const point of sparks) {
+        const x = treeX + Math.sin(point.angle) * distance * point.speed;
+        const y = starY + Math.cos(point.angle) * distance * point.speed * .58 + progress ** 2 * 45;
+        const opacity = ease(progress / .15) * (1 - progress) * (.5 + point.light * .5);
+        const size = .6 + point.size * 2.1;
+        if (point.size > .7) halo(x, y, size * 7, opacity * .59);
+        light(x, y, size, opacity, colors[point.tone < .6 ? 2 : 3]);
+      }
+    }
+
+    function render() {
+      const revealStart = crownTime + .40;
+      const reveal = ease((clock - revealStart) / (introEnd - revealStart));
+      if (!formationComplete || clock < introEnd) {
+        card.style.setProperty('--reveal', reveal);
+        card.style.setProperty('--rise', `${(1 - reveal) * 9}px`);
+        document.querySelector('.bottom').inert = reveal < .25;
+        motion.style.pointerEvents = reveal < .25 ? 'none' : '';
+        wish.disabled = reveal < .25;
+        turn.tabIndex = reveal < .25 ? -1 : 0;
+        turn.setAttribute('aria-disabled', String(reveal < .25));
+        formationComplete = clock >= introEnd;
+      }
+      ctx.clearRect(0, 0, width, height);
+      drawSnow(false);
+      const distanceLight = ease((clock - .24) / 1.8);
+      if (distanceLight > 0) drawDistantGround(distanceLight);
+      const groundLight = ease((clock - liftStart + .87) / 1.23);
+      if (groundLight > 0) {
+        const forming = clock < liftStart + .30;
+        drawGround(groundLight, forming ? clock - liftStart + .92 : clock - wishTime, forming);
+        halo(treeX, baseY, treeRadius * 4.4, .062 * groundLight);
+      }
+      if (clock > liftStart) drawDressings(false);
+      drawTree(branches, false);
+      drawTree(ribbons, true);
+      drawTree(ribbonCore, true, true);
+      if (clock > liftStart) drawDressings(true);
+      drawComet((clock - liftStart) / liftTravel);
+      drawComet((clock - wishTime) / wishTravel);
+      const aligned = clock >= introEnd && drawCrystal();
+      if (aligned !== crystalVisible) {
+        crystalVisible = aligned;
+        if (!hint.classList.contains('lit')) hint.textContent = aligned ? '找到了，树里藏着一片雪花' : normalHint;
+      }
+      if (formationComplete) {
+        const degrees = (Math.round(rotation * 180 / Math.PI) % 360 + 360) % 360;
+        if (degrees !== angleLabel) {
+          angleLabel = degrees;
+          turn.setAttribute('aria-valuenow', degrees);
+          turn.setAttribute('aria-valuetext', aligned ? `${degrees} 度，雪花已对齐` : `${degrees} 度`);
+        }
+      }
+      drawStar();
+      drawWish();
+      drawSnow(true);
+      ctx.globalAlpha = 1;
+    }
+
+    function animate(now) {
+      if (lastFrame !== null) {
+        const dt = Math.min(.2, (now - lastFrame) / 1000);
+        clock += dt;
+        if (heldPointer === null && clock >= holdUntil) rotation += dt * (.55 - .39 * ease((clock - introEnd) / 2.2));
+      }
+      lastFrame = now;
+      render();
+      frameId = requestAnimationFrame(animate);
+    }
+
+    function updateMotion() {
+      cancelAnimationFrame(frameId);
+      lastFrame = null;
+      const label = paused ? '播放动画' : '暂停动画';
+      motion.setAttribute('aria-pressed', String(paused));
+      motion.setAttribute('aria-label', label);
+      motion.title = label;
+      if (!paused && !document.hidden && !studio.open) frameId = requestAnimationFrame(animate);
+    }
+
+    turn.addEventListener('pointerdown', (event) => {
+      if (!formationComplete || !event.isPrimary || event.button !== 0) return;
+      heldPointer = event.pointerId;
+      lastDragX = event.clientX;
+      turn.setPointerCapture(event.pointerId);
+    });
+    turn.addEventListener('pointermove', (event) => {
+      if (event.pointerId !== heldPointer) return;
+      rotation += (event.clientX - lastDragX) * Math.PI / Math.max(72, treeRadius * 1.15);
+      lastDragX = event.clientX;
+      if (paused) render();
+    });
+    function releaseTree(event) {
+      if (heldPointer !== event.pointerId) return;
+      heldPointer = null;
+      holdUntil = clock + .8;
+    }
+    turn.addEventListener('pointerup', releaseTree);
+    turn.addEventListener('pointercancel', releaseTree);
+    turn.addEventListener('lostpointercapture', releaseTree);
+    turn.addEventListener('keydown', (event) => {
+      if (!formationComplete) return;
+      if (event.key === 'Home') rotation = 0;
+      else if (event.key === 'End') rotation = 359 * Math.PI / 180;
+      else if (event.key === 'ArrowRight' || event.key === 'ArrowUp') rotation += Math.PI / 12;
+      else if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') rotation -= Math.PI / 12;
+      else return;
+      event.preventDefault();
+      holdUntil = clock + 1.4;
+      render();
+    });
+
+    let windOrigin = null;
+    card.addEventListener('pointermove', (event) => {
+      if (paused || !formationComplete || !event.isPrimary) return;
+      const origin = windOrigin;
+      windOrigin = { x: event.clientX, y: event.clientY, id: event.pointerId };
+      if (!origin || event.pointerId !== origin.id) return;
+      const bounds = card.getBoundingClientRect();
+      const clamp = (n) => Math.min(38, Math.max(-38, n));
+      wind = { x: event.clientX - bounds.left, y: event.clientY - bounds.top,
+        dx: clamp((event.clientX - origin.x) * 2), dy: clamp((event.clientY - origin.y) * 2), time: clock };
+    }, { passive: true });
+    card.addEventListener('pointerleave', () => { windOrigin = null; });
+
+    let wishTimer;
+    document.querySelector('.replay').addEventListener('click', (event) => {
+      event.currentTarget.blur();
+      clock = 0;
+      rotation = startAngle;
+      holdUntil = 0;
+      heldPointer = null;
+      wind = null;
+      windOrigin = null;
+      for (const trail of leaders.values()) trail.length = 0;
+      wishTime = -10;
+      clearTimeout(wishTimer);
+      hint.textContent = normalHint;
+      hint.classList.remove('lit');
+      paused = false;
+      render();
+      updateMotion();
+    });
+    wish.addEventListener('click', () => {
+      wishTime = clock - (paused ? .46 : 0);
+      hint.textContent = '愿望已点亮';
+      hint.classList.add('lit');
+      render();
+      clearTimeout(wishTimer);
+      wishTimer = setTimeout(() => {
+        hint.textContent = crystalVisible ? '找到了，树里藏着一片雪花' : normalHint;
+        hint.classList.remove('lit');
+        if (paused) {
+          wishTime = -10;
+          render();
+        }
+      }, 3300);
+    });
+
     const share = document.querySelector('.share');
     function draftDetails() {
       return { to: trimField(recipient.value, recipient.maxLength), note: trimField(blessing.value, blessing.maxLength) };
@@ -856,7 +1200,6 @@ return {
       studioStatus.textContent = '';
       manualLink.hidden = true;
       wallResult.hidden = true;
-      wallpaper.hidden = clock < introEnd || !opened;
       studio.showModal();
       studio.querySelector('.close').focus({ preventScroll: true });
       wind = null;
@@ -930,8 +1273,8 @@ return {
       const nameLines = wrapLines(brush, details.to ? `致 ${details.to}` : '', w - 164);
       const textBottom = 385 + (lines.length + nameLines.length - 1) * 49;
       const targetStar = Math.max(h * .30, textBottom + 128);
-      const scale = Math.min((h * .93 - targetStar) / (baseY - starY), w * .39 / treeRadius);
-
+      const scale = Math.min((h * .829 - targetStar) / (baseY - starY), w * .34 / treeRadius);
+      // Sample the live particle canvas at the selected angle; buttons and text live in the DOM.
       brush.drawImage(canvas, w / 2 - treeX * scale, targetStar - starY * scale, width * scale, height * scale);
       brush.fillStyle = '#f5d9b6';
       let y = 385;
@@ -966,148 +1309,23 @@ return {
       }
     });
 
-const openGift = document.querySelector('.open-gift');
-const replay = document.querySelector('.replay');
-const greeting = document.querySelector('.greeting');
-const bottom = document.querySelector('.bottom');
-const introEnd = 13;
-let width, height, treeX, baseY, starY, treeRadius, scale, stageTop;
-let quality = 1, clock = 0, ambient = 0, opened = false, paused = preference.matches;
-let wishTime = -10, lastFrame = null, frameId = 0, wind = null;
-
-function resize() {
-  width = card.clientWidth;
-  const portrait = mobileLayout.matches;
-  const greetingBottom = greeting.offsetTop + greeting.offsetHeight;
-  if (portrait) card.style.setProperty('--content-height', `${Math.ceil(greetingBottom + 405)}px`);
-  height = card.clientHeight;
-  treeX = width * (portrait ? .50 : .714);
-  stageTop = portrait ? Math.max(greetingBottom + 23, height * .28) : height * .092;
-  const reserve = portrait ? 138 : 103;
-  scale = Math.max(.21, Math.min(
-    (height - reserve - stageTop) / 520,
-    width * (portrait ? .76 : .34) / 364,
-    height * (portrait ? .75 : .78) / 530,
-  ));
-  baseY = stageTop + scale * 510;
-  starY = stageTop + scale * 56;
-  treeRadius = scale * 182;
-  quality = portrait ? .76 : 1;
-  const dpr = Math.min(devicePixelRatio || 1, portrait ? 1.8 : 2);
-  canvas.width = Math.round(width * dpr);
-  canvas.height = Math.round(height * dpr);
-  ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, 0, 0);
-  tree.resize(scale * dpr);
-  card.style.setProperty('--tree-x', `${treeX}px`);
-  card.style.setProperty('--star-y', `${starY}px`);
-  card.style.setProperty('--gift-y', `${stageTop + scale * 345}px`);
-  card.style.setProperty('--gift-width', `${scale * 156}px`);
-  card.style.setProperty('--ground-y', `${baseY - scale * 28}px`);
-  card.style.setProperty('--hint-y', `${Math.min(baseY + 29, bottom.offsetTop - 14)}px`);
-  render();
-}
-
-function render() {
-  ctx.clearRect(0, 0, width, height);
-  drawSnow(false);
-  ctx.save();
-  ctx.translate(treeX - scale * 471, stageTop);
-  ctx.scale(scale, scale);
-  const activeWish = preference.matches && wishTime >= 0 ? .48 : clock - wishTime;
-  tree.draw(opened, clock, ambient, activeWish);
-  ctx.restore();
-  drawSnow(true);
-  ctx.globalAlpha = 1;
-  const complete = opened && clock >= introEnd;
-  replay.hidden = !opened;
-  wish.hidden = hint.hidden = !complete;
-  const lit = complete && activeWish >= 0 && activeWish < 2.7;
-  const status = lit ? '愿望已点亮' : normalHint;
-  if (hint.textContent !== status) hint.textContent = status;
-  hint.classList.toggle('lit', lit);
-}
-
-function animate(now) {
-  if (lastFrame !== null) {
-    const dt = Math.min(.20, (now - lastFrame) / 1000);
-    ambient += dt;
-    if (opened) clock += dt;
-  }
-  lastFrame = now;
-  render();
-  frameId = requestAnimationFrame(animate);
-}
-
-function updateMotion() {
-  cancelAnimationFrame(frameId);
-  lastFrame = null;
-  const label = paused ? '播放动画' : '暂停动画';
-  motion.setAttribute('aria-pressed', String(paused));
-  motion.setAttribute('aria-label', label);
-  motion.title = label;
-  if (!paused && !document.hidden && !studio.open) frameId = requestAnimationFrame(animate);
-}
-
-openGift.addEventListener('click', event => {
-  if (opened) return;
-  opened = true;
-  clock = preference.matches ? introEnd : 0;
-  if (!preference.matches) paused = false;
-  openGift.hidden = true;
-  render();
-  if (event.detail === 0) motion.focus({ preventScroll: true });
-  updateMotion();
-});
-
-replay.addEventListener('click', () => {
-  opened = false;
-  clock = 0;
-  wishTime = -10;
-  openGift.hidden = false;
-  render();
-  openGift.focus({ preventScroll: true });
-});
-
-let wishTimer;
-wish.addEventListener('click', () => {
-  if (paused && !preference.matches) {
-    paused = false;
+    motion.addEventListener('click', () => {
+      paused = !paused;
+      updateMotion();
+    });
+    preference.addEventListener('change', (event) => {
+      paused = event.matches;
+      if (paused && clock < introEnd) {
+        clock = introEnd;
+        render();
+      }
+      updateMotion();
+    });
+    document.addEventListener('visibilitychange', updateMotion);
+    new ResizeObserver(resize).observe(card);
+    document.fonts.ready.then(resize);
+    resize();
     updateMotion();
-  }
-  wishTime = clock;
-  render();
-  clearTimeout(wishTimer);
-  if (preference.matches) {
-    wishTimer = setTimeout(() => { wishTime = -10; render(); }, 2300);
-  }
-});
-
-motion.addEventListener('click', () => { paused = !paused; updateMotion(); });
-let pointerOrigin;
-card.addEventListener('pointermove', event => {
-  if (paused || !event.isPrimary) return;
-  const previous = pointerOrigin;
-  pointerOrigin = { x: event.clientX, y: event.clientY, id: event.pointerId };
-  if (!previous || previous.id !== event.pointerId) return;
-  const bounds = card.getBoundingClientRect();
-  const limit = value => Math.min(38, Math.max(-38, value));
-  wind = { x: event.clientX - bounds.left, y: event.clientY - bounds.top, time: ambient,
-    dx: limit((event.clientX - previous.x) * 2), dy: limit((event.clientY - previous.y) * 2) };
-}, { passive: true });
-card.addEventListener('pointerleave', () => { pointerOrigin = undefined; });
-preference.addEventListener('change', (event) => {
-  paused = event.matches;
-  if (paused && opened) clock = Math.max(clock, introEnd);
-  render();
-  updateMotion();
-});
-document.addEventListener('visibilitychange', updateMotion);
-new ResizeObserver(resize).observe(card);
-document.fonts.ready.then(resize);
-resize();
-openGift.disabled = false;
-updateMotion();
-
   </script>
 </body>
 </html>
