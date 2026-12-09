@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#09070c">
   <meta name="share-url" content="https://xinxin9527-tot.github.io/starlit-christmas-card/">
-  <meta name="description" content="星尘在地面聚拢，沿着金色螺旋长成圣诞树，最后点亮树顶。转动树身寻找雪花，轻点星顶许愿。">
+  <meta name="description" content="俯瞰飘雪的夜空，星尘沿着金色螺旋长成圣诞树。转动树身寻找雪花，轻点星顶许愿。">
   <meta property="og:title" content="Merry Christmas · 星光圣诞">
   <meta property="og:description" content="愿你今夜有星光，来年有好事。">
   <title>Merry Christmas · 星光圣诞</title>
@@ -135,12 +135,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       position: relative; isolation: isolate; width: 100%; height: 100vh; height: 100svh; min-height: 410px; overflow: hidden;
       background:
         radial-gradient(ellipse 55% 32% at var(--tree-x, 70%) var(--horizon-y, 62%), #57312d4d, transparent 80%),
-        radial-gradient(ellipse 87% 38% at 55% 69%, #26202b, transparent 83%),
-        linear-gradient(180deg, #08070b 0%, #101019 57%, #0b080e 100%);
+        radial-gradient(ellipse 87% 38% at 55% 69%, #242532, transparent 83%),
+        linear-gradient(180deg, #08090e 0%, #10131d 57%, #0b0a11 100%);
     }
     #sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
     .top, .bottom { position: absolute; inset-inline: clamp(42px, 5.4vw, 90px); display: flex; align-items: center; justify-content: space-between; z-index: 3; }
-    .top { top: max(36px, env(safe-area-inset-top)); }
+    .top { top: max(36px, env(safe-area-inset-top)); pointer-events: none; }
     .bottom { bottom: max(36px, env(safe-area-inset-bottom)); justify-content: flex-end; }
     .mark { display: inline-flex; align-items: center; gap: 12px; font-size: 12px; letter-spacing: .28em; color: #e8cab0; white-space: nowrap; }
     .mark svg { width: 17px; height: 17px; flex: none; color: var(--gold); }
@@ -153,7 +153,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     .control:hover { transform: translateY(-2px); border-color: #f7d6bd92; background: #301b22; }
     .control:active { transform: translateY(0); }
     .control svg { width: 15px; height: 15px; flex: none; }
-    .motion { padding: 0; }
+    .motion { padding: 0; pointer-events: auto; }
     .motion .play-icon, .motion[aria-pressed="true"] .pause-icon { display: none; }
     .motion[aria-pressed="true"] .play-icon { display: block; }
     .greeting { position: absolute; top: 46%; left: clamp(56px, 8.8vw, 180px); width: 36%; transform: translateY(-50%); pointer-events: none; }
@@ -329,6 +329,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
     const mobileLayout = matchMedia('(max-width: 900px) and (orientation: portrait)');
     const TAU = Math.PI * 2;
+    const viewPitch = Math.sin(42 * Math.PI / 180);
 
     // A fixed seed gives the card the same composition on every load.
     let seed = 87083;
@@ -465,6 +466,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
 
     const glow = makeGlow();
+    const softSnow = document.createElement('canvas');
+    softSnow.width = softSnow.height = 32;
+    const snowBrush = softSnow.getContext('2d');
+    const snowBlur = snowBrush.createRadialGradient(16, 16, 1, 16, 16, 16);
+    snowBlur.addColorStop(0, '#f1f7ff');
+    snowBlur.addColorStop(.34, '#dceaffaa');
+    snowBlur.addColorStop(.74, '#d2e1ff27');
+    snowBlur.addColorStop(1, '#d2e1ff00');
+    snowBrush.fillStyle = snowBlur;
+    snowBrush.fillRect(0, 0, 32, 32);
     const colors = ['#f0b4c9', '#ffe2e3', '#fbd1b0', '#fff2e7'];
     // A hanging ornament is a hollow cage of beads. Store its meridians in 3D so
     // rotating the tree also turns the highlights and the open spaces between them.
@@ -535,7 +546,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       x: random() * 2 - 1, depth: random(), size: random() ** 2.5,
       light: random(), phase: random() * TAU, warm: random() > .37,
     }));
-    let width, height, treeX, baseY, starY, treeHeight, treeRadius, horizonY, quality;
+    let width, height, treeX, baseY, starY, treeHeight, treeRadius, horizonY, quality, treeCamera, groundCamera;
     const introEnd = 8.05;
     let clock = preference.matches ? introEnd : 0;
     const startAngle = 2.36;
@@ -589,25 +600,29 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       const mobile = mobileLayout.matches;
       const greeting = document.querySelector('.greeting');
       const greetingBottom = greeting.offsetTop + greeting.offsetHeight;
-      const basePosition = mobile ? .722 : .741;
       if (mobile) {
         const minimumTree = Math.min(202, width * .49);
-        const minimumHeight = Math.ceil((greetingBottom + 48 + minimumTree + 24) / basePosition);
+        const minimumHeight = Math.ceil((greetingBottom + 48 + minimumTree + 24) / .689);
         card.style.setProperty('--content-height', `${minimumHeight}px`);
       }
       height = card.clientHeight;
+      const shortLandscape = !mobile && height <= 510;
       const ratio = Math.min(devicePixelRatio || 1, width <= 760 ? 1.8 : 2);
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(height * ratio);
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
       treeX = width * (mobile ? .5 : .704);
-      baseY = height * basePosition;
-      starY = mobile ? Math.max(height * .312, greetingBottom + 48) : height * .185;
+      baseY = height * (mobile ? .689 : shortLandscape ? .638 : .692);
+      starY = mobile ? Math.max(height * .297, greetingBottom + 48) : height * .158;
       treeHeight = baseY - starY - Math.min(24, height * .026);
       treeRadius = Math.min(treeHeight * .405, width * (mobile ? .335 : .19));
+      treeCamera = Math.max(680, treeRadius * 7.4);
+      groundCamera = Math.max(960, treeRadius * 8);
       horizonY = baseY - Math.min(treeHeight * .28, height * .135);
       quality = Math.max(.42, Math.min(1, treeHeight / (mobile ? 455 : 430)));
-      const hintY = Math.min(baseY + Math.max(33, treeHeight * .135), height - (mobile ? 94 : 37));
+      const treeFront = treeY(1, treeRadius * 1.09);
+      const hintLimit = document.querySelector('.bottom').offsetTop - 16;
+      const hintY = Math.min(treeFront + 23, hintLimit);
       card.style.setProperty('--tree-x', `${treeX}px`);
       card.style.setProperty('--star-y', `${starY}px`);
       card.style.setProperty('--horizon-y', `${horizonY}px`);
@@ -615,13 +630,21 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       const turnTop = starY + Math.min(32, treeHeight * .13);
       card.style.setProperty('--turn-top', `${turnTop}px`);
       card.style.setProperty('--turn-width', `${Math.min(width * .85, treeRadius * 2.85)}px`);
-      card.style.setProperty('--turn-height', `${Math.max(44, baseY + treeRadius * .25 - turnTop)}px`);
+      card.style.setProperty('--turn-height', `${Math.max(44, treeFront - turnTop)}px`);
       for (const trail of leaders.values()) trail.length = 0;
       render();
     }
 
     function shimmer(point, speed = 1) {
       return .55 + .45 * Math.sin(clock * speed + point.phase) ** 2;
+    }
+
+    function treeY(t, depth) {
+      return baseY - (1 - t) * treeHeight + depth * viewPitch * (1 + depth / treeCamera);
+    }
+
+    function groundY(depth) {
+      return baseY + treeRadius * .11 + depth * viewPitch * (1 + depth / groundCamera);
     }
 
     function light(x, y, size, opacity, color) {
@@ -636,26 +659,41 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
 
     function drawSnow(foreground) {
-      if (foreground) ctx.globalCompositeOperation = 'lighter';
-      for (let i = 0, count = Math.floor(snow.length * quality); i < count; i++) {
+      const windAge = wind ? clock - wind.time : Infinity;
+      const travelWidth = width + 52;
+      const screenScale = Math.max(.86, Math.min(1.18, width / 680));
+      ctx.fillStyle = foreground ? '#eef6ff' : '#d9e7ff';
+      for (let i = 0, count = Math.floor(snow.length * Math.max(.72, quality)); i < count; i++) {
         const point = snow[i];
-        if ((point.size > .89) !== foreground) continue;
-        let x = point.x * width + Math.sin(clock * .54 + point.phase) * (9 + point.size * 22);
-        let y = ((point.y + clock * point.speed) % 1) * (height + 25) - 12;
-        if (wind && clock - wind.time < 1.2 && point.size > .54) {
+        const depth = point.altitude;
+        if ((depth > .62) !== foreground) continue;
+        const near = depth * depth;
+        const sway = Math.sin(clock * (.76 + point.drift * .62) + point.phase);
+        const slide = point.x * travelWidth + clock * (4 + near * 19) + sway * (4 + near * 18);
+        let x = (slide % travelWidth + travelWidth) % travelWidth - 26;
+        const fall = .012 + near * .091 + point.speed * .61;
+        let y = ((point.y + clock * fall) % 1) * (height + 44) - 22;
+        if (windAge < 1.2 && depth > .48) {
           const dx = x - wind.x;
           const dy = y - wind.y;
           const radius = Math.min(132, width * .26);
-          const influence = Math.max(0, 1 - (dx * dx + dy * dy) / (radius * radius)) * (1 - (clock - wind.time) / 1.2);
+          const influence = Math.max(0, 1 - (dx * dx + dy * dy) / (radius * radius)) * (1 - windAge / 1.2);
           x += influence * (wind.dx - dy * .65);
           y += influence * (wind.dy + dx * .65);
         }
-        const opacity = shimmer(point, .72) * (.13 + point.light * .49);
-        const size = .55 + point.size ** 3 * 2.25;
-        if (foreground) halo(x, y, size * 7, opacity * .27);
-        light(x, y, foreground ? size * .78 : size, opacity * (foreground ? .7 : .6), colors[point.tone > .7 ? 2 : 1]);
+        const size = (.43 + near * (.52 + point.size * 1.66)) * screenScale;
+        const opacity = (.17 + point.light * .49) * (.64 + near * .4);
+        if (depth > .936) {
+          const blur = size * (3.2 + near);
+          ctx.globalAlpha = opacity * .82;
+          ctx.drawImage(softSnow, x - blur / 2, y - blur / 2, blur, blur);
+        } else {
+          ctx.globalAlpha = opacity;
+          ctx.beginPath();
+          ctx.ellipse(x, y, size * .61, size * (.65 + near * .24), -.25, 0, TAU);
+          ctx.fill();
+        }
       }
-      if (foreground) ctx.globalCompositeOperation = 'source-over';
     }
 
     function drawDistantGround(amount) {
@@ -680,10 +718,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
 
     function drawGround(amount, rippleAge, forming) {
-      const centerY = baseY + treeRadius * .23;
       ctx.save();
-      ctx.translate(treeX, centerY);
-      ctx.scale(1, .36);
+      ctx.translate(treeX, groundY(0));
+      ctx.scale(1, viewPitch);
       const spread = treeRadius * 2.85;
       const mist = ctx.createRadialGradient(0, 0, 0, 0, 0, spread);
       mist.addColorStop(0, '#c57b801c');
@@ -702,16 +739,27 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         const angle = point.angle + clock * .043;
         const distance = point.radius * treeRadius;
         const z = Math.cos(angle) * distance;
-        const perspective = 1 + z / Math.max(960, treeRadius * 8);
+        const perspective = 1 + z / groundCamera;
         const x = treeX + Math.sin(angle) * distance * perspective;
-        const y = centerY + z * .36 * perspective;
-        if (x < 0 || x > width || y > height) continue;
+        const y = groundY(z);
+        if (x < 0 || x > width || y < 0 || y > height) continue;
         const fade = Math.max(0, 1 - (point.radius / 3.1) ** 1.8);
         const wave = strength * Math.max(0, 1 - Math.abs(point.radius - waveRadius) / .16);
-        const opacity = amount * fade * (.08 + point.light * .47) * shimmer(point, .72) + wave * .68;
+        const opacity = amount * fade * (.08 + point.light * .47) * shimmer(point, .72) + wave * .84;
         const size = (.54 + point.size ** 3 * 1.44) * perspective;
         if (point.size > .987) halo(x, y, size * 7, opacity * .44);
         light(x, y, size, opacity, wave > .24 ? '#ffe2ad' : colors[point.tone > .38 ? 2 : 0]);
+      }
+      const rimLight = amount * ease((clock - 1.2) / 2.6);
+      if (rimLight) {
+        for (const grain of ripple) {
+          const angle = grain.angle + clock * .066;
+          const radius = (1.28 + grain.offset * 1.65 + Math.sin(angle * 4) * .035) * treeRadius;
+          const z = radius * Math.cos(angle), p = 1 + z / groundCamera;
+          const fade = .43 + .57 * Math.sin(angle * 2 + .8) ** 2;
+          light(treeX + radius * Math.sin(angle) * p, groundY(z), grain.size * p,
+            rimLight * fade * (.09 + grain.size * .24), '#eacaaa');
+        }
       }
       if (!strength) return;
       for (const [i, grain] of ripple.entries()) {
@@ -719,9 +767,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         const angle = grain.angle + turn;
         const radius = (waveRadius + grain.offset + (forming ? .26 * Math.sin(angle * 2 + clock * 2.7) : 0)) * treeRadius;
         const z = radius * Math.cos(angle);
-        const p = 1 + z / Math.max(960, treeRadius * 8);
-        light(treeX + radius * Math.sin(angle) * p, centerY + z * .36 * p,
-          grain.size * (1 + .24 * strength), strength * (.25 + grain.size * .41), '#ffe3b4');
+        const p = 1 + z / groundCamera;
+        light(treeX + radius * Math.sin(angle) * p, groundY(z),
+          grain.size * (1 + .46 * strength), strength * (.32 + grain.size * .55), '#ffe3b4');
       }
     }
 
@@ -739,16 +787,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
 
     function drawDressings(front) {
-      const camera = Math.max(640, treeRadius * 5.5);
       for (const o of ornaments) {
         const heading = rotation + o.angle, near = Math.cos(heading);
         if ((near >= 0) !== front) continue;
         const age = liftAge(o.t);
         const gather = ease((age - .12) / .84);
         if (!gather) continue;
-        const depth = treeRadius * o.radius * near, p = 1 + depth / camera;
+        const depth = treeRadius * o.radius * near, p = 1 + depth / treeCamera;
         const x = treeX + Math.sin(heading) * treeRadius * o.radius * p;
-        const y = baseY - (1 - o.t) * treeHeight + depth * .22;
+        const y = treeY(o.t, depth);
         const size = Math.max(3.6, Math.min(15, treeHeight * .026)) * o.scale * p;
         const swing = Math.sin(clock * .98 + o.phase) * .055;
         const theta = rotation + o.phase + (1 - gather) * 1.7;
@@ -756,10 +803,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         const wave = wishGlow(o.t);
         const opacity = gather * (.38 + .62 * (.5 + .5 * near)) * (1 + wave * .60);
         for (const bead of pendantShapes[o.drop]) {
-          const face = .5 + .5 * (bead.z * cos - bead.x * sin);
+          const beadDepth = bead.z * cos - bead.x * sin;
+          const face = .5 + .5 * beadDepth;
           const orbit = 1 + (1 - gather) * 1.15;
           const bx = x + size * ((bead.x * cos + bead.z * sin) * orbit + swing * (1.5 + bead.y));
-          const by = y + size * (bead.y * orbit + (1 - gather) * .64);
+          const by = y + size * ((bead.y * .85 + beadDepth * viewPitch) * orbit + (1 - gather) * .64);
           const color = bead.trim ? '#ffe5ac' : o.ruby ? (face > .68 ? '#ffc5b8' : '#e47d86') : (face > .68 ? '#ffebc0' : '#e8ac68');
           const grain = Math.max(.70, size * .16) * bead.size * (.85 + face * .35);
           light(bx, by, grain, opacity * (.39 + face * .68), color);
@@ -775,8 +823,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         const gather = ease((age + .08) / .52);
         if (!gather) continue;
         const radius = treeRadius * bulb.radius, depth = near * radius;
-        const x = treeX + Math.sin(angle) * radius * (1 + depth / camera);
-        const y = baseY - (1 - bulb.t + .009 * bulb.t) * treeHeight + depth * .22;
+        const x = treeX + Math.sin(angle) * radius * (1 + depth / treeCamera);
+        const y = treeY(bulb.t * .991, depth);
         const pulse = wishGlow(bulb.t);
         const size = Math.max(.9, Math.min(2.65, treeHeight * .0053)) * bulb.scale;
         const opacity = gather * (.28 + .72 * (.5 + near * .5)) * (.64 + .36 * shimmer(bulb, 1.45));
@@ -788,7 +836,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
     function drawTree(points, ribbon, filament = false) {
       const sin = Math.sin(rotation), cos = Math.cos(rotation);
-      const camera = Math.max(640, treeRadius * 5.5);
       const screenScale = Math.max(.62, Math.min(1.2, treeHeight / 455));
       const settled = clock >= crownTime + 1.12;
       for (let i = 0, count = Math.floor(points.length * quality); i < count; i++) {
@@ -797,10 +844,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         const joined = settled ? 1 : ease((age + 1.03 - point.drift * .31) / 1.22);
         const free = 1 - joined;
         const localZ = point.z * cos - point.x * sin;
-        const depth = localZ * treeRadius, p = 1 + depth / camera;
+        const depth = localZ * treeRadius, p = 1 + depth / treeCamera;
         const face = .5 + .5 * localZ / Math.max(.001, point.radius);
         let x = treeX + (point.x * cos + point.z * sin) * treeRadius * p;
-        let y = baseY - (1 - t) * treeHeight + depth * .22;
+        let y = treeY(t, depth);
         if (free > 0) {
           // Loose dust swings into a smaller orbit under its target before lifting into place.
           const orbit = point.phase - clock * (.18 + point.drift * .17) - joined * 3.24;
@@ -839,7 +886,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       if (progress <= 0 || progress >= 1.055) return;
       const power = ease(progress / .048) * (1 - ease((progress - .986) / .069));
       const scale = Math.max(.64, Math.min(1.15, treeHeight / 455));
-      const camera = Math.max(640, treeRadius * 5.5);
       for (let i = 36; i >= 0; i--) {
         const travel = progress - i * .0018;
         if (travel < 0) continue;
@@ -848,8 +894,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         const tail = 1 - i / 37;
         const angle = rotation + ribbonAngle(t);
         const radius = ribbonRadius(t) * treeRadius, z = Math.cos(angle) * radius;
-        const x = treeX + Math.sin(angle) * radius * (1 + z / camera) * (1 - tether);
-        const riseY = baseY - (1 - t) * treeHeight + z * .22;
+        const x = treeX + Math.sin(angle) * radius * (1 + z / treeCamera) * (1 - tether);
+        const riseY = treeY(t, z);
         const y = riseY + (starY - riseY) * tether;
         const opacity = power * tail * (.78 + Math.cos(angle) * .15);
         light(x, y, scale * (.65 + tail * 2.2), opacity, '#fff2cd');
@@ -888,7 +934,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       for (const point of crystal) {
         const x = treeX + (point.x * cos + point.z * sin) * scale;
         const depth = point.z * cos - point.x * sin;
-        const y = centerY + (point.y + (depth - point.z) * .21) * scale;
+        const y = centerY + (point.y + (depth - point.z) * viewPitch) * scale;
         const size = .55 + point.size * .68 + glowAmount * Math.min(1.1, scale / 50);
         if (glowAmount > .35 && point.size > .79) halo(x, y, size * 5, glowAmount * .42);
         light(x, y, size, (.10 + glowAmount * .83) * point.size, glowAmount > .5 ? '#fff0cb' : '#efb9c5');
