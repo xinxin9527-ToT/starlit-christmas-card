@@ -165,10 +165,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       margin: 0; font: 500 clamp(62px, 6.9vw, 145px)/.77 "Cormorant Garamond", "Times New Roman", serif;
       letter-spacing: -.055em; color: #f7e5df; text-shadow: 0 3px 45px #be647938;
     }
-    h1 span { display: block; margin-top: .115em; padding: 0 .115em .09em 0; font-style: italic; color: #f1c7cc; }
+    .title-word { --title-ink: #f7e5df; color: var(--title-ink); }
+    .title-christmas { --title-ink: #f1c7cc; display: block; margin-top: .115em; padding: 0 .115em .09em 0; font-style: italic; }
+    .title-baseline { display: inline-block; width: 0; height: 0; vertical-align: baseline; }
+    h1[data-writing], h1[data-writing] .title-word { color: transparent; text-shadow: none; }
+    .title-ink { position: absolute; pointer-events: none; }
     .greeting p { margin: 25px 0 0; color: #e2c6c4; font-size: clamp(12px, 1.05vw, 17px); letter-spacing: .14em; line-height: 1.65; overflow-wrap: anywhere; }
     .dedication { display: block; color: #f6d9ae; font-weight: 600; }
     .dedication[hidden] { display: none; }
+    .note-letter { opacity: clamp(0, calc((var(--note-ink, 0) - var(--letter-index)) * .64), 1); }
     .rotate {
       position: absolute; z-index: 1; top: var(--turn-top); left: var(--tree-x); width: var(--turn-width);
       height: var(--turn-height); transform: translateX(-50%); cursor: grab; touch-action: pan-y;
@@ -211,7 +216,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       .ornament { justify-content: center; margin-bottom: 14px; }
       .ornament::after { width: 33px; }
       h1 { font-size: clamp(32px, 10.65vw, 74px); line-height: .95; white-space: nowrap; }
-      h1 span { display: inline; margin: 0; padding: 0 .07em 0 0; }
+      .title-christmas { display: inline; margin: 0; padding: 0 .07em 0 0; }
       .greeting p { margin-top: 15px; letter-spacing: .15em; }
       .wish-hint { font-size: 10px; }
     }
@@ -229,7 +234,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
     .top, .bottom, .greeting, .wish-hint { opacity: var(--reveal, 0); }
     .top { opacity: 1; }
-    .greeting { translate: 0 var(--rise, 9px); }
+    .greeting { opacity: var(--greeting-ink, 0); }
     .bottom { gap: 8px; }
     .top:focus-within { opacity: 1; }
     .studio {
@@ -278,7 +283,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <div class="ornament" aria-hidden="true">
         <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c1 8 4 11 12 12-8 1-11 4-12 12C11 16 8 13 0 12 8 11 11 8 12 0Z"/></svg>
       </div>
-      <h1 id="greeting" lang="en">Merry <span>Christmas</span></h1>
+      <h1 id="greeting" lang="en" data-writing><span class="title-word title-merry">Merry<span class="title-baseline" aria-hidden="true"></span></span> <span class="title-word title-christmas">Christmas<span class="title-baseline" aria-hidden="true"></span></span></h1>
+      <canvas class="title-ink" aria-hidden="true" hidden></canvas>
       <p><span class="dedication" hidden></span><span class="message">愿你今夜有星光，来年有好事。</span></p>
     </section>
     <button class="open-gift" type="button"><span>打开礼物</span></button>
@@ -370,6 +376,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     const ribbonStart = treeSettled + .58;
     const ribbonTravel = 3.62;
     const introEnd = ribbonStart + ribbonTravel + .34;
+    const writingStart = crownTime + .46;
+    const writingTime = 3.38;
     const wishTravel = 1.92;
     const ribbonTurns = 5.72;
     const spruce = ['#529e80', '#75b996', '#9bd2ac', '#c4e3c1', '#dee9cf'];
@@ -615,8 +623,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
     function showDetails(details) {
       dedication.hidden = !details.to;
-      dedication.textContent = details.to ? `致 ${details.to}` : '';
-      message.textContent = details.note || defaultMessage;
+      setWritingNote(details.to ? `致 ${details.to}` : '', details.note || defaultMessage);
     }
 
     function cardURL(base, details) {
@@ -627,6 +634,173 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       url.hash = fields.toString();
       return url.href;
     }
+    const title = document.querySelector('#greeting');
+    const greetingSection = title.closest('.greeting');
+    const titleInk = document.querySelector('.title-ink');
+    const ink = titleInk.getContext('2d');
+    const strokeTile = document.createElement('canvas');
+    const strokeBrush = strokeTile.getContext('2d');
+    const measureBrush = document.createElement('canvas').getContext('2d');
+    const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+    let noteLength = 0;
+    let inkScale = 1, titleLetters = [];
+
+    // Pen paths expressed in glyph bounds. The font itself clips the ink to its original outline.
+    const penPaths = {
+      M: [[.12,.96,.12,.07], [.14,.08,.48,.88,.51,.94,.89,.08], [.88,.08,.88,.97]],
+      e: [[.18,.47,.85,.46,.78,.22,.59,.10,.40,.12,.24,.23,.13,.48,.16,.71,.28,.87,.49,.93,.73,.87,.91,.73]],
+      r: [[.11,.21,.29,.10,.29,.94], [.30,.45,.48,.20,.64,.11,.89,.16]],
+      y: [[.09,.10,.40,.58,.55,.70], [.90,.10,.68,.52,.49,.78,.35,.91,.20,.94,.09,.89]],
+      C: [[.91,.16,.72,.07,.49,.11,.26,.26,.12,.48,.10,.69,.22,.88,.44,.94,.69,.87,.85,.71]],
+      h: [[.48,.08,.31,.18,.18,.53,.10,.94], [.19,.65,.36,.48,.58,.42,.76,.43,.78,.52,.66,.75,.65,.91,.77,.95,.90,.83]],
+      i: [[.49,.35,.68,.32,.54,.60,.40,.84,.47,.92,.68,.85,.86,.73], [.73,.10,.74,.07]],
+      s: [[.87,.16,.72,.10,.54,.12,.38,.27,.37,.40,.61,.55,.65,.70,.52,.85,.33,.94,.16,.90,.11,.77]],
+      t: [[.72,.10,.56,.31,.39,.56,.28,.80,.32,.90,.50,.94,.71,.80], [.27,.40,.52,.37,.88,.36]],
+      m: [[.10,.29,.23,.10,.28,.13,.12,.92], [.23,.62,.38,.28,.49,.13,.56,.16,.47,.83],
+        [.51,.60,.67,.28,.82,.12,.89,.22,.79,.57,.74,.83,.83,.93,.95,.83]],
+      a: [[.78,.22,.63,.11,.45,.14,.26,.31,.17,.51,.13,.76,.21,.93,.40,.90,.61,.65,.77,.38],
+        [.84,.11,.73,.51,.65,.79,.71,.91,.90,.79]],
+    };
+
+    function setWritingNote(name, note) {
+      noteLength = 0;
+      for (const [node, text] of [[dedication, name], [message, note]]) {
+        node.replaceChildren(...Array.from(graphemes.segment(text), ({ segment }) => {
+          const letter = document.createElement('span');
+          letter.className = 'note-letter';
+          letter.style.setProperty('--letter-index', noteLength++);
+          letter.textContent = segment;
+          return letter;
+        }));
+      }
+    }
+
+    function measureTitleWriting() {
+      const root = greetingSection.getBoundingClientRect();
+      const letters = [];
+      const pad = 3;
+      let weight = 0;
+      inkScale = Math.min(2, devicePixelRatio || 1);
+      for (const word of title.querySelectorAll('.title-word')) {
+        const style = getComputedStyle(word);
+        const font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        measureBrush.font = font;
+        const baseline = word.querySelector('.title-baseline').getBoundingClientRect().top;
+        const node = word.firstChild;
+        const range = new Range();
+        for (const [i, char] of Array.from(node.data).entries()) {
+          range.setStart(node, i);
+          range.setEnd(node, i + 1);
+          const metrics = measureBrush.measureText(char);
+          const glyphWidth = metrics.actualBoundingBoxLeft + metrics.actualBoundingBoxRight;
+          const glyphHeight = metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent;
+          const image = document.createElement('canvas');
+          image.width = Math.ceil((glyphWidth + pad * 2) * inkScale);
+          image.height = Math.ceil((glyphHeight + pad * 2) * inkScale);
+          const texture = image.getContext('2d');
+          texture.scale(inkScale, inkScale);
+          texture.font = font;
+          texture.fillStyle = style.getPropertyValue('--title-ink');
+          texture.fillText(char, metrics.actualBoundingBoxLeft + pad, metrics.actualBoundingBoxAscent + pad);
+          const duration = .48 + glyphWidth / parseFloat(style.fontSize);
+          const strokes = penPaths[char].map(path => {
+            const segments = [];
+            for (let k = 2; k < path.length; k += 2) {
+              const px = pad + glyphWidth * path[k - 2], py = pad + glyphHeight * path[k - 1];
+              const x = pad + glyphWidth * path[k], y = pad + glyphHeight * path[k + 1];
+              segments.push({ px, py, x, y, length: Math.hypot(x - px, y - py) });
+            }
+            return segments;
+          });
+          letters.push({
+            image, strokes, length: strokes.flat().reduce((sum, segment) => sum + segment.length, 0),
+            start: weight, duration, em: parseFloat(style.fontSize),
+            x: range.getBoundingClientRect().left - metrics.actualBoundingBoxLeft - pad - root.left,
+            y: baseline - metrics.actualBoundingBoxAscent - pad - root.top,
+          });
+          weight += duration;
+        }
+        weight += .34;
+      }
+      const x = Math.floor(Math.min(...letters.map(letter => letter.x))) - 18;
+      const y = Math.floor(Math.min(...letters.map(letter => letter.y))) - 18;
+      const w = Math.ceil(Math.max(...letters.map(letter => letter.x + letter.image.width / inkScale)) - x) + 18;
+      const h = Math.ceil(Math.max(...letters.map(letter => letter.y + letter.image.height / inkScale)) - y) + 18;
+      Object.assign(titleInk.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
+      titleInk.width = Math.ceil(w * inkScale);
+      titleInk.height = Math.ceil(h * inkScale);
+      ink.setTransform(inkScale, 0, 0, inkScale, 0, 0);
+      strokeTile.width = Math.max(...letters.map(letter => letter.image.width));
+      strokeTile.height = Math.max(...letters.map(letter => letter.image.height));
+      strokeBrush.setTransform(inkScale, 0, 0, inkScale, 0, 0);
+      titleLetters = letters.map(letter => ({
+        ...letter, x: letter.x - x, y: letter.y - y,
+        start: letter.start / (weight - .34), duration: letter.duration / (weight - .34),
+      }));
+    }
+
+    function paintPartialLetter(letter, progress) {
+      const w = letter.image.width / inkScale, h = letter.image.height / inkScale;
+      strokeBrush.globalCompositeOperation = 'source-over';
+      strokeBrush.globalAlpha = 1;
+      strokeBrush.clearRect(0, 0, w, h);
+      strokeBrush.lineCap = strokeBrush.lineJoin = 'round';
+      strokeBrush.lineWidth = letter.em * .158;
+      strokeBrush.strokeStyle = '#fff';
+      let remaining = letter.length * Math.min(1, progress / .91);
+      let tip;
+      for (const stroke of letter.strokes) {
+        if (remaining <= 0) break;
+        strokeBrush.beginPath();
+        strokeBrush.moveTo(stroke[0].px, stroke[0].py);
+        for (const p of stroke) {
+          const portion = Math.min(1, remaining / p.length);
+          tip = [p.px + (p.x - p.px) * portion, p.py + (p.y - p.py) * portion];
+          strokeBrush.lineTo(...tip);
+          remaining -= p.length;
+          if (remaining <= 0) break;
+        }
+        strokeBrush.stroke();
+      }
+      if (progress > .87) {
+        strokeBrush.fillStyle = '#fff';
+        strokeBrush.globalAlpha = ease((progress - .87) / .13);
+        strokeBrush.fillRect(0, 0, w, h);
+      }
+      strokeBrush.globalCompositeOperation = 'source-in';
+      strokeBrush.globalAlpha = 1;
+      strokeBrush.drawImage(letter.image, 0, 0, w, h);
+      ink.drawImage(strokeTile, 0, 0, letter.image.width, letter.image.height, letter.x, letter.y, w, h);
+      if (!tip || progress >= .96) return;
+      const x = letter.x + tip[0], y = letter.y + tip[1];
+      const radius = Math.max(4, letter.em * .071);
+      const pen = ink.createRadialGradient(x, y, 0, x, y, radius);
+      pen.addColorStop(0, '#fff5e7');
+      pen.addColorStop(.28, '#ffe0d28c');
+      pen.addColorStop(1, '#ef9eae00');
+      ink.fillStyle = pen;
+      ink.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+    }
+
+    function drawWriting() {
+      const progress = (clock - writingStart) / writingTime;
+      const complete = progress >= 1;
+      if (title.hasAttribute('data-writing') === complete) title.toggleAttribute('data-writing', !complete);
+      const active = progress > 0 && !complete;
+      if (titleInk.hidden === active) titleInk.hidden = !active;
+      const noteProgress = ease((clock - writingStart - writingTime - .05) / .80);
+      const noteInk = `${(noteLength + 2) * noteProgress}`;
+      if (card.style.getPropertyValue('--note-ink') !== noteInk) card.style.setProperty('--note-ink', noteInk);
+      if (!active) return;
+      ink.clearRect(0, 0, titleInk.width / inkScale, titleInk.height / inkScale);
+      for (const letter of titleLetters) {
+        const local = (progress - letter.start) / letter.duration;
+        if (local <= 0) break;
+        if (local < 1) paintPartialLetter(letter, local);
+        else ink.drawImage(letter.image, letter.x, letter.y, letter.image.width / inkScale, letter.image.height / inkScale);
+      }
+    }
+
     showDetails(linkDetails());
 
     function resize() {
@@ -678,6 +852,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       card.style.setProperty('--turn-top', `${turnTop}px`);
       card.style.setProperty('--turn-width', `${Math.min(width * .85, treeRadius * 2.85)}px`);
       card.style.setProperty('--turn-height', `${Math.max(44, frontY - turnTop)}px`);
+      measureTitleWriting();
       render();
     }
 
@@ -1239,11 +1414,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
 
     function render(dt = 0) {
+      drawWriting();
       const revealStart = crownTime + .40;
       const reveal = ease((clock - revealStart) / 1.5);
       if (!formationComplete || clock < introEnd) {
         card.style.setProperty('--reveal', reveal);
-        card.style.setProperty('--rise', `${(1 - reveal) * 9}px`);
+        card.style.setProperty('--greeting-ink', ease((clock - crownTime) / .44));
         document.querySelector('.bottom').inert = reveal < .25;
         wish.disabled = clock < introEnd;
         formationComplete = clock >= introEnd;
