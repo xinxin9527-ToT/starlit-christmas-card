@@ -971,21 +971,26 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         if (joined === 0 && !cloudGrain) continue;
         const localZ = point.z * cos - point.x * sin;
         const depth = localZ * treeRadius, p = treePerspective(t, depth);
+        const lateral = (point.x * cos + point.z * sin) * treeRadius;
         const face = .5 + .5 * localZ / Math.max(.001, point.radius);
-        let x = treeX + (point.x * cos + point.z * sin) * treeRadius * p;
+        let x = treeX + lateral * p;
         let y = treeY(t, depth, p);
         if (free > 0) {
           const launchAge = Math.max(0, Math.min(1, (clock - cloudStart - point.drift * .24) / 1.28));
           const expansion = 1 - (1 - launchAge) ** 2.65;
           const orbit = point.phase + clock * (.43 + point.drift * .27) + joined * 2.14;
-          const dx = treeX + Math.cos(orbit) * orbitWidth * point.spread * expansion - x;
+          const cloudX = Math.cos(orbit) * orbitWidth * point.spread * expansion;
           const cloudY = orbitCenter + Math.sin(orbit) * orbitHeight * point.spread * .68
             + (point.altitude - .5) * orbitHeight * .78;
-          const dy = giftY + (cloudY - giftY) * expansion - y;
+          const sourceY = giftY + (cloudY - giftY) * expansion;
+          // Curl the path in depth around the trunk, keeping the crown upright on screen.
           const curl = Math.sin(joined * Math.PI) * (.93 + point.tone * .33);
           const arcSin = Math.sin(curl), arcCos = Math.cos(curl);
-          x += (dx * arcCos - dy * arcSin) * free;
-          y += (dx * arcSin * .75 + dy * arcCos) * free;
+          const turnedX = lateral * arcCos + depth * arcSin;
+          const turnedDepth = depth * arcCos - lateral * arcSin;
+          const scale = treePerspective(t, turnedDepth);
+          x = treeX + cloudX * free + turnedX * scale * joined;
+          y = sourceY * free + treeY(t, turnedDepth, scale) * joined;
         }
         if (x < -5 || x > width + 5 || y < -5 || y > height + 5) continue;
         const ignition = settled ? 0 : Math.max(0, 1 - Math.abs(joined - .88) / .12);
