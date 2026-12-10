@@ -563,11 +563,22 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       x: random() * 2 - 1, depth: random(), size: random() ** 2.5,
       light: random(), phase: random() * TAU, warm: random() > .37,
     }));
-    const giftSparks = Array.from({ length: 510 }, () => {
-      const angle = random() * TAU;
-      const speed = .38 + .62 * random() ** .48;
-      return { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed - .22, linger: .53 + random() * 1.16,
-        delay: random() * .20, size: random() ** 2.2, tone: random() };
+    const giftSparks = Array.from({ length: 645 }, () => {
+      const angle = random() < .7 ? -Math.PI / 2 + (random() - .5) * 3.86 : random() * TAU;
+      const speed = .30 + .82 * random() ** .65;
+      return { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed, linger: .48 + random() * 1.35,
+        delay: random() ** 2 * .17, size: random() ** 2.1, tone: random() };
+    });
+    const confettiColors = ['#ffe4a7', '#ffc3df', '#f8a2bd', '#fbe5cc', '#bce4cd'];
+    const giftConfetti = Array.from({ length: 112 }, (_, index) => {
+      const angle = -Math.PI / 2 + (random() - .5) * 3.14;
+      const speed = .40 + random() * .66;
+      const size = .65 + random() * .78;
+      return {
+        vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, angle: random() * TAU,
+        spin: (random() - .5) * 13, delay: random() * .16, life: 1.28 + random() * 1.03,
+        size, streamer: index % 4 === 0, color: confettiColors[index % confettiColors.length],
+      };
     });
     let width, height, treeX, baseY, starY, treeRadius, worldHeight, horizonY, quality, cameraDistance, giftY, giftSize;
     let clock = 0, ambient = 0, opened = false;
@@ -865,18 +876,23 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
 
     function drawGift() {
-      if (clock >= 1.72) return;
-      const opening = ease((clock - .06) / .53);
-      const fade = 1 - ease((clock - .76) / .96);
-      const y = giftY + Math.sin(ambient * 1.85) * 2.7 * (1 - opening);
-      const pulse = .62 + .12 * Math.sin(ambient * 2.23) + opening * .23;
+      if (clock >= 1.83) return;
+      const elapsed = Math.max(0, clock - cloudStart);
+      const charge = ease(clock / cloudStart) * (1 - ease(elapsed / .13));
+      const lidTime = Math.min(1, elapsed / .85);
+      const lift = 1 - (1 - lidTime) ** 2.6;
+      const kick = Math.sin(Math.min(1, elapsed / .41) * Math.PI) * (1 - ease(elapsed / .41));
+      const fade = 1 - ease((clock - .83) / 1);
+      const y = giftY + Math.sin(ambient * 1.85) * 2.7 * (1 - charge) * (1 - lift)
+        + giftSize * (.11 * charge - .20 * kick);
+      const pulse = .54 + .10 * Math.sin(ambient * 2.23) + charge * .37;
       halo(treeX, y - giftSize * .17, giftSize * 4.7, pulse * fade);
       ctx.globalAlpha = pulse * .65 * fade;
       ctx.drawImage(glow, treeX - giftSize * 3.6, y - giftSize * .48, giftSize * 7.2, giftSize * .57);
 
       ctx.save();
       ctx.translate(treeX, y);
-      ctx.scale(giftSize, giftSize);
+      ctx.scale(giftSize * (1 + charge * .10 - kick * .10), giftSize * (1 - charge * .14 + kick * .14));
       ctx.globalAlpha = fade;
       const left = ctx.createLinearGradient(-.62, 0, .08, .79);
       left.addColorStop(0, '#ffccd9');
@@ -889,8 +905,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       paintGiftFace('#35182d', [-.58, -.06, 0, -.28, .58, -.06, 0, .15]);
       paintGiftFace('#ffdfbc', [-.38, .015, -.24, .066, -.24, .635, -.38, .584]);
       paintGiftFace('#dfa285', [.24, .067, .38, .015, .38, .584, .24, .635]);
-      ctx.translate(-opening * 1.05, -opening * (.84 + .48 * opening));
-      ctx.rotate(-opening * .81);
+      ctx.globalAlpha = fade * (1 - ease((elapsed - .54) / .56));
+      ctx.translate(-lift * 1.96, -lift * 2.48 + lidTime ** 2 * .62);
+      ctx.rotate(-lift * 1.48);
       paintGiftFace('#f5afc4', [-.64, -.25, 0, -.023, 0, .16, -.64, -.067]);
       paintGiftFace('#b76789', [0, -.023, .64, -.25, .64, -.067, 0, .16]);
       paintGiftFace('#ffdde4', [-.64, -.25, 0, -.482, .64, -.25, 0, -.023]);
@@ -911,24 +928,82 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
     function drawGiftBurst() {
       const elapsed = clock - cloudStart;
-      if (elapsed <= 0 || elapsed >= 2) return;
+      if (elapsed <= 0 || elapsed >= 2.5) return;
       const originY = giftY - giftSize * .14;
-      const reach = Math.min(width * .63, Math.max(118, treeRadius * 2.14));
-      const hotCore = ease(elapsed / .14) * (1 - ease((elapsed - .14) / .46));
-      halo(treeX, originY, giftSize * (3.6 + elapsed * 2.6), hotCore);
+      const reach = Math.min(width * .61, Math.max(123, treeRadius * 2.28));
+      const hotCore = ease(elapsed / .075) * (1 - ease((elapsed - .075) / .47));
+      halo(treeX, originY, giftSize * (4 + elapsed * 2.4), hotCore);
       if (hotCore > .015) glint(treeX, originY, giftSize * .69, hotCore * .93);
+      if (elapsed < .55) {
+        const ripple = 1 - (1 - elapsed / .55) ** 2.4;
+        ctx.globalAlpha = ease(elapsed / .11) * (1 - ripple) * .58;
+        ctx.strokeStyle = '#ffc9df';
+        ctx.lineWidth = 1.15;
+        ctx.beginPath();
+        ctx.ellipse(treeX, originY, giftSize * .31 + reach * ripple * .64,
+          giftSize * .13 + reach * ripple * .24, 0, 0, TAU);
+        ctx.stroke();
+      }
       for (const spark of giftSparks) {
-        const age = (elapsed - spark.delay) / spark.linger;
+        const flight = elapsed - spark.delay;
+        const age = flight / spark.linger;
         if (age <= 0 || age >= 1) continue;
-        const travel = 1 - (1 - age) ** 2.45;
+        const travel = 1 - Math.exp(-flight * 4.9);
         const size = (.69 + spark.size * 2.80) * (1 - .38 * age);
         const x = treeX + spark.x * reach * travel;
-        const y = originY + (spark.y * .73 * travel + .23 * age ** 2) * reach;
+        const y = originY + (spark.y * .87 * travel + .24 * flight ** 2) * reach;
         const opacity = ease(age * 17) * (1 - ease(age)) * (.54 + spark.size * .44);
         const color = spark.tone > .69 ? '#fff3cd' : spark.tone > .23 ? '#ffd7e9' : '#ffeef4';
+        if (spark.size > .22 && age < .62) {
+          const trail = (1 - age / .62) ** 2 * (8 + size * 4);
+          ctx.globalAlpha = opacity * .56;
+          ctx.lineWidth = Math.max(.48, size * .44);
+          ctx.strokeStyle = color;
+          ctx.beginPath();
+          ctx.moveTo(x - spark.x * trail, y - spark.y * trail);
+          ctx.lineTo(x, y);
+          ctx.stroke();
+        }
         if (spark.size > .56) halo(x, y, size * 6.8, opacity * .65);
         light(x, y, size, opacity, color);
       }
+      drawGiftConfetti(elapsed, originY, reach);
+    }
+
+    function drawGiftConfetti(elapsed, originY, reach) {
+      const paperScale = Math.max(.73, Math.min(1.26, giftSize / 58));
+      ctx.save();
+      ctx.lineCap = 'round';
+      for (const piece of giftConfetti) {
+        const flight = elapsed - piece.delay;
+        const age = flight / piece.life;
+        if (age <= 0 || age >= 1) continue;
+        const travel = 1 - Math.exp(-flight * 3.22);
+        const x = treeX + (piece.vx * travel + Math.sin(flight * 5.4 + piece.angle) * age * .069) * reach;
+        const y = originY + (piece.vy * travel + flight ** 2 * .27) * reach;
+        const tumble = piece.angle + flight * piece.spin;
+        const flip = Math.cos(tumble + flight * 8.2);
+        const size = piece.size * paperScale;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(tumble);
+        ctx.globalAlpha = ease(flight / .08) * (1 - ease((age - .48) / .52)) * (.52 + .44 * Math.abs(flip));
+        if (piece.streamer) {
+          ctx.strokeStyle = piece.color;
+          ctx.lineWidth = size * (1.1 + Math.abs(flip) * .8);
+          ctx.beginPath();
+          ctx.moveTo(-size * 7, 0);
+          ctx.bezierCurveTo(-size * 5, size * 8 * flip, -size * 1.6, -size * 6 * flip, size * 1.5, -size);
+          ctx.bezierCurveTo(size * 3, size * 3 * flip, size * 5, size * 2.5 * flip, size * 7.5, -size * 1.3);
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = piece.color;
+          const w = size * (.6 + 3.3 * Math.abs(flip));
+          ctx.fillRect(-w * .5, -size * 2.35, w, size * 4.7);
+        }
+        ctx.restore();
+      }
+      ctx.restore();
     }
 
     function ribbonExposure(t, progress) {
