@@ -140,7 +140,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
     #sky { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
     .top, .bottom { position: absolute; inset-inline: clamp(42px, 5.4vw, 90px); display: flex; align-items: center; justify-content: space-between; z-index: 3; }
-    .top { top: max(36px, env(safe-area-inset-top)); pointer-events: none; }
+    .top {
+      --header-top: max(36px, env(safe-area-inset-top));
+      --header-side: clamp(42px, 5.4vw, 90px);
+      top: var(--header-top); inset-inline: var(--header-side); pointer-events: none;
+    }
     .bottom { bottom: max(36px, env(safe-area-inset-bottom)); justify-content: flex-end; }
     .mark { display: inline-flex; align-items: center; gap: 12px; font-size: 12px; letter-spacing: .28em; color: #e8cab0; white-space: nowrap; }
     .mark svg { width: 17px; height: 17px; flex: none; color: var(--gold); }
@@ -156,6 +160,22 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     .motion { padding: 0; pointer-events: auto; }
     .motion .play-icon, .motion[aria-pressed="true"] .pause-icon { display: none; }
     .motion[aria-pressed="true"] .play-icon { display: block; }
+    .top-controls { display: flex; align-items: center; gap: 8px; }
+    .music { padding-inline: 12px; gap: 7px; pointer-events: auto; }
+    .music svg { color: var(--gold); }
+    .top:has(.music-player:popover-open) .music { border-color: #f7d6bd92; background: #301b22; }
+    .music-player {
+      position: fixed; inset: calc(var(--header-top) + 54px) var(--header-side) auto auto; margin: 0;
+      width: min(352px, calc(100vw - 2 * var(--header-side))); max-height: calc(100dvh - var(--header-top) - 68px);
+      padding: 12px; overflow: auto; color: var(--ink); pointer-events: auto;
+      background: #1a1119; border: 1px solid #e8bb9b55; border-radius: 16px; box-shadow: 0 18px 50px #0009;
+    }
+    .music-player iframe { display: block; width: 100%; height: 175px; border: 0; border-radius: 8px; background: #201820; }
+    .music-player footer {
+      display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
+      gap: 6px 10px; margin-top: 10px; padding-inline: 2px; color: #d5bac1; font-size: 11px;
+    }
+    .music-player a { color: var(--gold); text-underline-offset: 3px; }
     .greeting { position: absolute; top: 46%; left: clamp(56px, 8.8vw, 180px); width: 36%; transform: translateY(-50%); pointer-events: none; }
     .ornament { display: flex; align-items: center; gap: 9px; margin: 0 0 22px; color: var(--gold); }
     .ornament::before, .ornament::after { content: ""; width: 33px; height: 1px; background: linear-gradient(90deg, #d5a37924, #d5a379a0); }
@@ -208,7 +228,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     @media (max-width: 900px) and (orientation: portrait) {
       .card { min-height: max(530px, var(--content-height, 0px)); }
       .top, .bottom { inset-inline: 21px; }
-      .top { top: max(17px, env(safe-area-inset-top)); }
+      .top { --header-top: max(17px, env(safe-area-inset-top)); --header-side: 21px; }
       .bottom { bottom: max(24px, calc(env(safe-area-inset-bottom) + 9px)); justify-content: center; }
       .mark { font-size: 10px; gap: 8px; }
       .mark svg { width: 14px; height: 14px; }
@@ -221,7 +241,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       .wish-hint { font-size: 10px; }
     }
     @media (max-height: 510px) and (orientation: landscape) {
-      .top { top: 25px; }
+      .top { --header-top: 25px; }
       .bottom { bottom: 25px; }
       .greeting { top: 49%; }
       h1 { font-size: clamp(56px, 8.6vw, 105px); }
@@ -274,10 +294,25 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0c1 8 4 11 12 12-8 1-11 4-12 12C11 16 8 13 0 12 8 11 11 8 12 0Z"/></svg>
         星光圣诞
       </div>
-      <button class="control motion" type="button" aria-label="暂停动画" title="暂停动画" aria-pressed="false" hidden>
-        <svg class="pause-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>
-        <svg class="play-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 11 7-11 7Z"/></svg>
-      </button>
+      <div class="top-controls">
+        <button class="control music" type="button" popovertarget="music-player" aria-label="音乐：圣诞星">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l11-2v13M9 9l11-2"/><ellipse cx="6" cy="18.5" rx="3" ry="2.5"/><ellipse cx="17" cy="16.5" rx="3" ry="2.5"/></svg>
+          圣诞星
+        </button>
+        <button class="control motion" type="button" aria-label="暂停动画" title="暂停动画" aria-pressed="false" hidden>
+          <svg class="pause-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>
+          <svg class="play-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 11 7-11 7Z"/></svg>
+        </button>
+      </div>
+      <section class="music-player" id="music-player" popover aria-label="圣诞星播放器">
+        <iframe title="Apple Music · 圣诞星"
+          data-src="https://embed.music.apple.com/us/album/1722042209?i=1722042212&amp;theme=dark"
+          allow="autoplay; encrypted-media; fullscreen; clipboard-write"></iframe>
+        <footer>
+          <span>点上方音符收起，音乐继续播放</span>
+          <a href="https://www.youtube.com/watch?v=IXuhdnB2dAY" target="_blank" rel="noopener">官方 MV ↗</a>
+        </footer>
+      </section>
     </header>
     <section class="greeting">
       <div class="ornament" aria-hidden="true">
@@ -347,6 +382,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     const defaultMessage = message.textContent;
     const normalHint = hint.textContent;
     const publicCard = document.querySelector('meta[name="share-url"]').content;
+    const musicPlayer = document.querySelector('#music-player');
+    const musicFrame = musicPlayer.querySelector('iframe');
+    musicPlayer.addEventListener('beforetoggle', (event) => {
+      if (event.newState === 'open' && !musicFrame.hasAttribute('src')) {
+        musicFrame.src = musicFrame.dataset.src;
+      }
+    });
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
     const mobileLayout = matchMedia('(max-width: 900px) and (orientation: portrait)');
     const TAU = Math.PI * 2;
