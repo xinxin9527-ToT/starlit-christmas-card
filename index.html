@@ -348,10 +348,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         drift: random(), spread: Math.sqrt(random()), altitude: random() };
     }
 
-    // Height is measured down from the tip. Branches settle before the ribbon begins.
-    const liftStart = 1.16;
-    const liftTravel = 5.27;
-    const treeSettled = liftStart + liftTravel + 1.08;
+    const cloudStart = .29;
+    const assemblyStart = 1.24;
+    const treeSettled = 7.25;
     const crownTime = treeSettled - .29;
     const ribbonStart = treeSettled + .58;
     const ribbonTravel = 3.62;
@@ -362,7 +361,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     const satin = ['#d484a5', '#eca3bb', '#f5bbce', '#ffd7e0', '#ffeaf0'];
     const filamentColors = ['#f6b9cc', '#ffd2dd', '#ffe6eb', '#fff5ec'];
 
-    function liftAge(t) { return clock - liftStart - (1 - t) * liftTravel; }
+    // Each grain follows its own schedule. Tree height only determines its destination.
+    function assemblyFraction(point, time) {
+      const start = assemblyStart + point.drift * 1.48 + point.tone * .59;
+      const end = treeSettled - point.spread * .79 - point.altitude * .31;
+      return ease((time - start) / (end - start));
+    }
     function wishGlow(t) { return Math.max(0, 1 - Math.abs((clock - wishTime) / wishTravel - t) / .115); }
     function ribbonAngle(t) { return t * TAU * ribbonTurns + .16 * Math.sin(t * TAU + .4); }
     function ribbonRadius(t) { return t ** .93 * (1.06 + .022 * Math.sin(t * TAU * 2)); }
@@ -806,8 +810,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       for (const o of ornaments) {
         const heading = rotation + o.angle, near = Math.cos(heading);
         if ((near >= 0) !== front) continue;
-        const age = liftAge(o.t);
-        const gather = ease((age - .12) / .84);
+        const gather = ease((clock - treeSettled + 1.35 - .33 * o.phase / TAU) / .96);
         if (!gather) continue;
         const depth = treeRadius * o.radius * near, p = treePerspective(o.t, depth);
         const x = treeX + Math.sin(heading) * treeRadius * o.radius * p;
@@ -851,41 +854,45 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
 
     function drawTree() {
+      if (clock <= cloudStart) return;
       const sin = Math.sin(rotation), cos = Math.cos(rotation);
       const screenScale = Math.max(.62, Math.min(1.2, treeRadius / 178));
       const settled = clock >= treeSettled;
-      const dust = ease((clock - .08) / .8);
+      const dust = ease((clock - cloudStart) / .96);
+      const orbitWidth = Math.min(width * .46, treeRadius * 2.58);
+      const orbitHeight = Math.min(height * .38, (baseY - starY) * .71);
+      const orbitCenter = starY + (baseY - starY) * .55;
       for (let i = 0, count = Math.floor(branches.length * quality); i < count; i++) {
         const point = branches[i], t = point.height;
-        const age = liftAge(t);
-        const joined = settled ? 1 : ease((age + 1.03 - point.drift * .31) / 1.22);
+        const joined = settled ? 1 : assemblyFraction(point, clock);
         const free = 1 - joined;
-        if (!joined && i % 4) continue;
+        const cloudGrain = i % 3 === 0;
+        if (joined === 0 && !cloudGrain) continue;
         const localZ = point.z * cos - point.x * sin;
         const depth = localZ * treeRadius, p = treePerspective(t, depth);
         const face = .5 + .5 * localZ / Math.max(.001, point.radius);
         let x = treeX + (point.x * cos + point.z * sin) * treeRadius * p;
         let y = treeY(t, depth, p);
         if (free > 0) {
-          // Loose dust swings into a smaller orbit under its target before lifting into place.
-          const orbit = point.phase - clock * (.18 + point.drift * .17) - joined * 3.24;
-          const reach = point.spread * (.68 + .22 * point.drift);
-          const sourceX = treeX * .38 + width * .31 + Math.cos(orbit) * width * reach;
-          const sourceY = height * (point.altitude * 1.36 - .18) + Math.sin(orbit) * height * reach * .23;
-          const curl = Math.sin(joined * Math.PI);
-          x += (sourceX - x) * free + Math.cos(orbit) * treeRadius * .20 * curl;
-          y += (sourceY - y) * free + treeRadius * (.20 + point.drift * .33) * curl;
+          const orbit = point.phase + clock * (.43 + point.drift * .27) + joined * 2.14;
+          const dx = treeX + Math.cos(orbit) * orbitWidth * point.spread - x;
+          const dy = orbitCenter + Math.sin(orbit) * orbitHeight * point.spread * .68
+            + (point.altitude - .5) * orbitHeight * .78 - y;
+          const curl = Math.sin(joined * Math.PI) * (.93 + point.tone * .33);
+          const arcSin = Math.sin(curl), arcCos = Math.cos(curl);
+          x += (dx * arcCos - dy * arcSin) * free;
+          y += (dx * arcSin * .75 + dy * arcCos) * free;
         }
         if (x < -5 || x > width + 5 || y < -5 || y > height + 5) continue;
-        const lit = settled ? 1 : ease((age + .18 - point.drift * .16) / .52);
-        const ignition = settled ? 0 : Math.max(0, 1 - Math.abs(age - .19) / .48);
+        const ignition = settled ? 0 : Math.max(0, 1 - Math.abs(joined - .88) / .12);
         const wishWave = wishGlow(t);
         const energy = Math.max(ignition, wishWave);
         const facing = .46 + face * .54;
         const baseSize = point.frost ? .82 : .70;
         const size = screenScale * (baseSize + point.grain * 1.44) * p
           * (1 + joined * (face - .36) * .33) * (1 + energy * .20);
-        const illumination = joined * facing * (.12 + .88 * lit) + free * dust * (.04 + .21 * point.light ** 3);
+        const dustVisibility = cloudGrain ? 1 : ease(joined / .27);
+        const illumination = joined * facing * (.35 + joined * .65) + free * dust * dustVisibility * (.09 + .40 * point.light ** 3);
         const opacity = ((point.frost ? .78 : .62) + .42 * point.light) * (.73 + .27 * shimmer(point, 1.12))
           * illumination * (1 + energy * 1.26);
         if (point.frost && point.size > .956) halo(x, y, size * 7.4, opacity * .50);
@@ -1036,18 +1043,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       drawSnow(false);
       const distanceLight = ease((clock - .24) / 1.8);
       if (distanceLight > 0) drawDistantGround(distanceLight);
-      const groundLight = ease((clock - liftStart + .87) / 1.23);
+      const groundLight = ease((clock - cloudStart) / 1.23);
       if (groundLight > 0) {
-        const forming = clock < liftStart + .30;
-        drawGround(groundLight, forming ? clock - liftStart + .92 : clock - wishTime - wishTravel, forming);
+        const forming = clock < assemblyStart + .30;
+        drawGround(groundLight, forming ? clock - cloudStart : clock - wishTime - wishTravel, forming);
         halo(treeX, baseY, treeRadius * 4.4, .062 * groundLight);
       }
       const ribbonProgress = Math.min(1, Math.max(0, (clock - ribbonStart) / ribbonTravel));
-      if (clock > liftStart) drawDressings(false, ribbonProgress);
+      drawDressings(false, ribbonProgress);
       drawTree();
       drawRibbon(ribbons, ribbonProgress, false);
       drawRibbon(ribbonCore, ribbonProgress, true);
-      if (clock > liftStart) drawDressings(true, ribbonProgress);
+      drawDressings(true, ribbonProgress);
       drawComet((clock - ribbonStart) / ribbonTravel);
       drawComet((clock - wishTime) / wishTravel, true);
       const aligned = clock >= introEnd && drawCrystal();
