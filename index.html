@@ -435,7 +435,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       angle: TAU * (i + random()) / 235, offset: (random() + random() - 1) * .065, size: .42 + random() ** 2,
     }));
     const snow = Array.from({ length: 430 }, () => ({
-      ...particle(), x: random(), y: random(), speed: .009 + random() * .035,
+      ...particle(), x: random(), y: random(), speed: .009 + random() * .035, driftX: 0, driftY: 0,
     }));
     const sparks = Array.from({ length: 120 }, () => ({
       ...particle(), angle: random() * TAU, speed: .22 + random() * .78,
@@ -580,6 +580,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     let angleLabel = -1;
     let crystalVisible = false;
     let wind = null;
+    let windTarget = null;
     let formationComplete = false;
     let lastFrame = null;
     let frameId = 0;
@@ -698,10 +699,32 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       ctx.drawImage(glow, x - size / 2, y - size / 2, size, size);
     }
 
-    function drawSnow(foreground) {
-      const windAge = wind ? ambient - wind.time : Infinity;
+    function updateSnowWind(dt) {
+      if (!wind) return;
+      const response = 1 - Math.exp(-dt / .11);
+      let targetPushX = 0, targetPushY = 0;
+      if (windTarget) {
+        const dx = (windTarget.x - wind.x) * response;
+        const dy = (windTarget.y - wind.y) * response;
+        wind.x += dx;
+        wind.y += dy;
+        const speed = Math.hypot(dx, dy) / dt;
+        const strength = speed > 0 ? Math.min(.036, 24 / speed) / dt : 0;
+        targetPushX = dx * strength;
+        targetPushY = dy * strength;
+      }
+      const damping = 1 - Math.exp(-dt / .16);
+      wind.pushX += (targetPushX - wind.pushX) * damping;
+      wind.pushY += (targetPushY - wind.pushY) * damping;
+      if (!windTarget && Math.hypot(wind.pushX, wind.pushY) < .03) wind = null;
+    }
+
+    function drawSnow(foreground, dt) {
       const travelWidth = width + 52;
       const screenScale = Math.max(.86, Math.min(1.18, width / 680));
+      const radius = Math.min(146, width * .32);
+      const damping = 1 - Math.exp(-dt / .19);
+      const gust = wind ? Math.hypot(wind.pushX, wind.pushY) : 0;
       ctx.fillStyle = foreground ? '#eef6ff' : '#d9e7ff';
       for (let i = 0, count = Math.floor(snow.length * Math.max(.72, quality)); i < count; i++) {
         const point = snow[i];
@@ -710,17 +733,22 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         const near = depth * depth;
         const sway = Math.sin(ambient * (.76 + point.drift * .62) + point.phase);
         const slide = point.x * travelWidth + ambient * (4 + near * 19) + sway * (4 + near * 18);
-        let x = (slide % travelWidth + travelWidth) % travelWidth - 26;
+        const baseX = (slide % travelWidth + travelWidth) % travelWidth - 26;
         const fall = .012 + near * .091 + point.speed * .61;
-        let y = ((point.y + ambient * fall) % 1) * (height + 44) - 22;
-        if (windAge < 1.2 && depth > .48) {
-          const dx = x - wind.x;
-          const dy = y - wind.y;
-          const radius = Math.min(132, width * .26);
-          const influence = Math.max(0, 1 - (dx * dx + dy * dy) / (radius * radius)) * (1 - windAge / 1.2);
-          x += influence * (wind.dx - dy * .65);
-          y += influence * (wind.dy + dx * .65);
+        const baseY = ((point.y + ambient * fall) % 1) * (height + 44) - 22;
+        let pullX = 0, pullY = 0;
+        if (gust > .03 && depth > .48) {
+          const dx = (baseX - wind.x) / radius;
+          const dy = (baseY - wind.y) / radius;
+          const influence = Math.max(0, 1 - dx * dx - dy * dy) ** 2 * (.45 + depth * .55);
+          pullX = influence * (wind.pushX - dy * gust * .25);
+          pullY = influence * (wind.pushY + dx * gust * .25);
         }
+        // Offset is stateful so even a sudden pointer reversal cannot displace a flake in one frame.
+        point.driftX += (pullX - point.driftX) * damping;
+        point.driftY += (pullY - point.driftY) * damping;
+        const x = baseX + point.driftX;
+        const y = baseY + point.driftY;
         const size = (.43 + near * (.52 + point.size * 1.66)) * screenScale;
         const opacity = (.17 + point.light * .49) * (.64 + near * .4);
         if (depth > .936) {
@@ -1135,7 +1163,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       }
     }
 
-    function render() {
+    function render(dt = 0) {
       const revealStart = crownTime + .40;
       const reveal = ease((clock - revealStart) / 1.5);
       if (!formationComplete || clock < introEnd) {
@@ -1148,7 +1176,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         turn.setAttribute('aria-disabled', String(!formationComplete));
       }
       ctx.clearRect(0, 0, width, height);
-      drawSnow(false);
+      drawSnow(false, dt);
       const distanceLight = ease((clock - .24) / 1.8);
       if (distanceLight > 0) drawDistantGround(distanceLight);
       const groundLight = ease((clock - cloudStart) / 1.23);
@@ -1182,21 +1210,22 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       drawWish();
       drawGift();
       drawGiftBurst();
-      drawSnow(true);
+      drawSnow(true, dt);
       ctx.globalAlpha = 1;
     }
 
     function animate(now) {
-      if (lastFrame !== null) {
-        const dt = Math.min(.2, (now - lastFrame) / 1000);
+      const dt = lastFrame === null ? 0 : Math.min(.2, (now - lastFrame) / 1000);
+      if (dt > 0) {
         ambient += dt;
+        updateSnowWind(dt);
         if (opened) {
           clock += dt;
           if (heldPointer === null && clock >= holdUntil) rotation += dt * (.55 - .39 * ease((clock - introEnd) / 2.2));
         }
       }
       lastFrame = now;
-      render();
+      render(dt);
       frameId = requestAnimationFrame(animate);
     }
 
@@ -1242,18 +1271,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       render();
     });
 
-    let windOrigin = null;
     card.addEventListener('pointermove', (event) => {
       if (paused || !formationComplete || !event.isPrimary) return;
-      const origin = windOrigin;
-      windOrigin = { x: event.clientX, y: event.clientY, id: event.pointerId };
-      if (!origin || event.pointerId !== origin.id) return;
       const bounds = card.getBoundingClientRect();
-      const clamp = (n) => Math.min(38, Math.max(-38, n));
-      wind = { x: event.clientX - bounds.left, y: event.clientY - bounds.top,
-        dx: clamp((event.clientX - origin.x) * 2), dy: clamp((event.clientY - origin.y) * 2), time: ambient };
+      const x = event.clientX - bounds.left, y = event.clientY - bounds.top;
+      if (!windTarget || windTarget.id !== event.pointerId) wind = { x, y, pushX: 0, pushY: 0 };
+      windTarget = { x, y, id: event.pointerId };
     }, { passive: true });
-    card.addEventListener('pointerleave', () => { windOrigin = null; });
+    card.addEventListener('pointerleave', () => { windTarget = null; });
+    card.addEventListener('pointercancel', () => { windTarget = null; });
 
     openGift.addEventListener('click', (event) => {
       if (opened) return;
@@ -1276,7 +1302,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       holdUntil = 0;
       heldPointer = null;
       wind = null;
-      windOrigin = null;
+      windTarget = null;
       wishTime = -10;
       clearTimeout(wishTimer);
       hint.textContent = normalHint;
@@ -1344,6 +1370,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       studio.showModal();
       studio.querySelector('.close').focus({ preventScroll: true });
       wind = null;
+      windTarget = null;
       updateMotion();
     });
     studio.querySelector('.close').addEventListener('click', () => studio.close());
@@ -1452,17 +1479,22 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
     motion.addEventListener('click', () => {
       paused = !paused;
+      if (paused) windTarget = null;
       updateMotion();
     });
     preference.addEventListener('change', (event) => {
       paused = event.matches;
+      if (paused) windTarget = null;
       if (paused && opened && clock < introEnd) {
         clock = introEnd;
         render();
       }
       updateMotion();
     });
-    document.addEventListener('visibilitychange', updateMotion);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) windTarget = null;
+      updateMotion();
+    });
     new ResizeObserver(resize).observe(card);
     document.fonts.ready.then(resize);
     resize();
