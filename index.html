@@ -188,6 +188,18 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       white-space: nowrap; font-size: 11px; letter-spacing: .12em; pointer-events: none;
     }
     .wish-hint.lit { color: #ffe6b6; }
+    .open-gift {
+      position: absolute; z-index: 2; left: var(--tree-x); top: var(--gift-y);
+      width: 168px; height: var(--gift-hit-height, 142px); transform: translate(-50%, -43%);
+      display: grid; place-items: end center; border: 0; border-radius: 18px;
+      background: transparent; padding: 0; touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .open-gift span {
+      border: 1px solid #f7d6bd59; border-radius: 24px; background: #1d131deb;
+      padding: 8px 15px; font-size: 12px; letter-spacing: .13em; color: #ffe1eb;
+    }
+    .open-gift:hover span, .open-gift:focus-visible span { background: #402439; color: #fff6f8; }
     @media (max-width: 900px) and (orientation: portrait) {
       .card { min-height: max(530px, var(--content-height, 0px)); }
       .top, .bottom { inset-inline: 21px; }
@@ -216,6 +228,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       .control:hover { transform: none; }
     }
     .top, .bottom, .greeting, .wish-hint { opacity: var(--reveal, 0); }
+    .top { opacity: 1; }
     .greeting { translate: 0 var(--rise, 9px); }
     .bottom { gap: 8px; }
     .top:focus-within { opacity: 1; }
@@ -256,7 +269,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 0c1 8 4 11 12 12-8 1-11 4-12 12C11 16 8 13 0 12 8 11 11 8 12 0Z"/></svg>
         星光圣诞
       </div>
-      <button class="control motion" type="button" aria-label="暂停动画" title="暂停动画" aria-pressed="false">
+      <button class="control motion" type="button" aria-label="暂停动画" title="暂停动画" aria-pressed="false" hidden>
         <svg class="pause-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>
         <svg class="play-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="m8 5 11 7-11 7Z"/></svg>
       </button>
@@ -268,6 +281,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <h1 id="greeting" lang="en">Merry <span>Christmas</span></h1>
       <p><span class="dedication" hidden></span><span class="message">愿你今夜有星光，来年有好事。</span></p>
     </section>
+    <button class="open-gift" type="button"><span>打开礼物</span></button>
     <div class="rotate" role="slider" aria-label="旋转圣诞树" aria-describedby="tree-hint" aria-valuemin="0" aria-valuemax="359" aria-valuenow="0" aria-disabled="true" tabindex="-1"></div>
     <button class="wish" type="button" aria-label="点亮圣诞愿望"></button>
     <p class="wish-hint" id="tree-hint" role="status">左右拨动找雪花 · 点星许愿</p>
@@ -312,6 +326,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     const canvas = document.querySelector('#sky');
     const ctx = canvas.getContext('2d', { alpha: true });
     const motion = document.querySelector('.motion');
+    const openGift = document.querySelector('.open-gift');
     const wish = document.querySelector('.wish');
     const hint = document.querySelector('.wish-hint');
     const turn = document.querySelector('.rotate');
@@ -348,9 +363,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         drift: random(), spread: Math.sqrt(random()), altitude: random() };
     }
 
-    const cloudStart = .29;
-    const assemblyStart = 1.24;
-    const treeSettled = 7.25;
+    const cloudStart = .25;
+    const assemblyStart = 1.62;
+    const treeSettled = 7.37;
     const crownTime = treeSettled - .29;
     const ribbonStart = treeSettled + .58;
     const ribbonTravel = 3.62;
@@ -548,8 +563,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       x: random() * 2 - 1, depth: random(), size: random() ** 2.5,
       light: random(), phase: random() * TAU, warm: random() > .37,
     }));
-    let width, height, treeX, baseY, starY, treeRadius, worldHeight, horizonY, quality, cameraDistance;
-    let clock = preference.matches ? introEnd : 0;
+    const giftSparks = Array.from({ length: 510 }, () => {
+      const angle = random() * TAU;
+      const speed = .38 + .62 * random() ** .48;
+      return { x: Math.cos(angle) * speed, y: Math.sin(angle) * speed - .22, linger: .53 + random() * 1.16,
+        delay: random() * .20, size: random() ** 2.2, tone: random() };
+    });
+    let width, height, treeX, baseY, starY, treeRadius, worldHeight, horizonY, quality, cameraDistance, giftY, giftSize;
+    let clock = 0, ambient = 0, opened = false;
     const startAngle = 2.36;
     const crystalAngle = 1.55;
     let rotation = startAngle + Math.min(clock, introEnd) * .55;
@@ -628,12 +649,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       treeX = width * (mobile ? .5 : .714);
       starY = stageTop + Math.max(0, (stageBottom - stageTop - tipOffset - frontOffset) * .5);
       baseY = starY + tipOffset;
+      giftY = starY + tipOffset * .60;
+      giftSize = Math.max(38, Math.min(65, treeRadius * .40));
       horizonY = baseY - Math.min(treeRadius * 1.27, height * .28);
       quality = Math.max(.44, Math.min(1, treeRadius / (mobile ? 160 : 172)));
       const frontY = baseY + frontOffset;
       const hintLimit = controlsTop - 16;
       const hintY = Math.min(frontY + 26, hintLimit);
       card.style.setProperty('--tree-x', `${treeX}px`);
+      card.style.setProperty('--gift-y', `${giftY}px`);
+      card.style.setProperty('--gift-hit-height', `${92 + giftSize}px`);
       card.style.setProperty('--star-y', `${starY}px`);
       card.style.setProperty('--ground-y', `${baseY}px`);
       card.style.setProperty('--hint-y', `${hintY}px`);
@@ -674,7 +699,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
 
     function drawSnow(foreground) {
-      const windAge = wind ? clock - wind.time : Infinity;
+      const windAge = wind ? ambient - wind.time : Infinity;
       const travelWidth = width + 52;
       const screenScale = Math.max(.86, Math.min(1.18, width / 680));
       ctx.fillStyle = foreground ? '#eef6ff' : '#d9e7ff';
@@ -683,11 +708,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         const depth = point.altitude;
         if ((depth > .62) !== foreground) continue;
         const near = depth * depth;
-        const sway = Math.sin(clock * (.76 + point.drift * .62) + point.phase);
-        const slide = point.x * travelWidth + clock * (4 + near * 19) + sway * (4 + near * 18);
+        const sway = Math.sin(ambient * (.76 + point.drift * .62) + point.phase);
+        const slide = point.x * travelWidth + ambient * (4 + near * 19) + sway * (4 + near * 18);
         let x = (slide % travelWidth + travelWidth) % travelWidth - 26;
         const fall = .012 + near * .091 + point.speed * .61;
-        let y = ((point.y + clock * fall) % 1) * (height + 44) - 22;
+        let y = ((point.y + ambient * fall) % 1) * (height + 44) - 22;
         if (windAge < 1.2 && depth > .48) {
           const dx = x - wind.x;
           const dy = y - wind.y;
@@ -802,6 +827,82 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       }
     }
 
+    function paintGiftFace(color, corners) {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(corners[0], corners[1]);
+      for (let i = 2; i < corners.length; i += 2) ctx.lineTo(corners[i], corners[i + 1]);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function drawGift() {
+      if (clock >= 1.72) return;
+      const opening = ease((clock - .06) / .53);
+      const fade = 1 - ease((clock - .76) / .96);
+      const y = giftY + Math.sin(ambient * 1.85) * 2.7 * (1 - opening);
+      const pulse = .62 + .12 * Math.sin(ambient * 2.23) + opening * .23;
+      halo(treeX, y - giftSize * .17, giftSize * 4.7, pulse * fade);
+      ctx.globalAlpha = pulse * .65 * fade;
+      ctx.drawImage(glow, treeX - giftSize * 3.6, y - giftSize * .48, giftSize * 7.2, giftSize * .57);
+
+      ctx.save();
+      ctx.translate(treeX, y);
+      ctx.scale(giftSize, giftSize);
+      ctx.globalAlpha = fade;
+      const left = ctx.createLinearGradient(-.62, 0, .08, .79);
+      left.addColorStop(0, '#ffccd9');
+      left.addColorStop(1, '#a45978');
+      const right = ctx.createLinearGradient(0, .47, .65, .05);
+      right.addColorStop(0, '#713958');
+      right.addColorStop(1, '#ce83a3');
+      paintGiftFace(left, [-.58, -.06, 0, .15, 0, .72, -.58, .51]);
+      paintGiftFace(right, [0, .15, .58, -.06, .58, .51, 0, .72]);
+      paintGiftFace('#35182d', [-.58, -.06, 0, -.28, .58, -.06, 0, .15]);
+      paintGiftFace('#ffdfbc', [-.38, .015, -.24, .066, -.24, .635, -.38, .584]);
+      paintGiftFace('#dfa285', [.24, .067, .38, .015, .38, .584, .24, .635]);
+      ctx.translate(-opening * 1.05, -opening * (.84 + .48 * opening));
+      ctx.rotate(-opening * .81);
+      paintGiftFace('#f5afc4', [-.64, -.25, 0, -.023, 0, .16, -.64, -.067]);
+      paintGiftFace('#b76789', [0, -.023, .64, -.25, .64, -.067, 0, .16]);
+      paintGiftFace('#ffdde4', [-.64, -.25, 0, -.482, .64, -.25, 0, -.023]);
+      paintGiftFace('#ffd4a8', [-.43, -.327, -.30, -.376, .35, -.144, .22, -.095]);
+      paintGiftFace('#fff1c9', [-.35, -.148, -.22, -.10, .43, -.328, .30, -.376]);
+      ctx.strokeStyle = '#fff2d8';
+      ctx.lineWidth = .055;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, -.27);
+      ctx.bezierCurveTo(-.32, -.30, -.52, -.61, -.34, -.64);
+      ctx.bezierCurveTo(-.19, -.70, -.043, -.46, 0, -.27);
+      ctx.bezierCurveTo(.12, -.57, .40, -.73, .45, -.56);
+      ctx.bezierCurveTo(.49, -.38, .24, -.25, 0, -.27);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawGiftBurst() {
+      const elapsed = clock - cloudStart;
+      if (elapsed <= 0 || elapsed >= 2) return;
+      const originY = giftY - giftSize * .14;
+      const reach = Math.min(width * .63, Math.max(118, treeRadius * 2.14));
+      const hotCore = ease(elapsed / .14) * (1 - ease((elapsed - .14) / .46));
+      halo(treeX, originY, giftSize * (3.6 + elapsed * 2.6), hotCore);
+      if (hotCore > .015) glint(treeX, originY, giftSize * .69, hotCore * .93);
+      for (const spark of giftSparks) {
+        const age = (elapsed - spark.delay) / spark.linger;
+        if (age <= 0 || age >= 1) continue;
+        const travel = 1 - (1 - age) ** 2.45;
+        const size = (.69 + spark.size * 2.80) * (1 - .38 * age);
+        const x = treeX + spark.x * reach * travel;
+        const y = originY + (spark.y * .73 * travel + .23 * age ** 2) * reach;
+        const opacity = ease(age * 17) * (1 - ease(age)) * (.54 + spark.size * .44);
+        const color = spark.tone > .69 ? '#fff3cd' : spark.tone > .23 ? '#ffd7e9' : '#ffeef4';
+        if (spark.size > .56) halo(x, y, size * 6.8, opacity * .65);
+        light(x, y, size, opacity, color);
+      }
+    }
+
     function ribbonExposure(t, progress) {
       return progress >= 1 ? 1 : ease((t + progress - 1) / .035);
     }
@@ -874,10 +975,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         let x = treeX + (point.x * cos + point.z * sin) * treeRadius * p;
         let y = treeY(t, depth, p);
         if (free > 0) {
+          const launchAge = Math.max(0, Math.min(1, (clock - cloudStart - point.drift * .24) / 1.28));
+          const expansion = 1 - (1 - launchAge) ** 2.65;
           const orbit = point.phase + clock * (.43 + point.drift * .27) + joined * 2.14;
-          const dx = treeX + Math.cos(orbit) * orbitWidth * point.spread - x;
-          const dy = orbitCenter + Math.sin(orbit) * orbitHeight * point.spread * .68
-            + (point.altitude - .5) * orbitHeight * .78 - y;
+          const dx = treeX + Math.cos(orbit) * orbitWidth * point.spread * expansion - x;
+          const cloudY = orbitCenter + Math.sin(orbit) * orbitHeight * point.spread * .68
+            + (point.altitude - .5) * orbitHeight * .78;
+          const dy = giftY + (cloudY - giftY) * expansion - y;
           const curl = Math.sin(joined * Math.PI) * (.93 + point.tone * .33);
           const arcSin = Math.sin(curl), arcCos = Math.cos(curl);
           x += (dx * arcCos - dy * arcSin) * free;
@@ -1033,11 +1137,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         card.style.setProperty('--reveal', reveal);
         card.style.setProperty('--rise', `${(1 - reveal) * 9}px`);
         document.querySelector('.bottom').inert = reveal < .25;
-        motion.style.pointerEvents = reveal < .25 ? 'none' : '';
         wish.disabled = clock < introEnd;
-        turn.tabIndex = reveal < .25 ? -1 : 0;
-        turn.setAttribute('aria-disabled', String(reveal < .25));
         formationComplete = clock >= introEnd;
+        turn.tabIndex = formationComplete ? 0 : -1;
+        turn.setAttribute('aria-disabled', String(!formationComplete));
       }
       ctx.clearRect(0, 0, width, height);
       drawSnow(false);
@@ -1072,6 +1175,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       }
       drawStar();
       drawWish();
+      drawGift();
+      drawGiftBurst();
       drawSnow(true);
       ctx.globalAlpha = 1;
     }
@@ -1079,8 +1184,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     function animate(now) {
       if (lastFrame !== null) {
         const dt = Math.min(.2, (now - lastFrame) / 1000);
-        clock += dt;
-        if (heldPointer === null && clock >= holdUntil) rotation += dt * (.55 - .39 * ease((clock - introEnd) / 2.2));
+        ambient += dt;
+        if (opened) {
+          clock += dt;
+          if (heldPointer === null && clock >= holdUntil) rotation += dt * (.55 - .39 * ease((clock - introEnd) / 2.2));
+        }
       }
       lastFrame = now;
       render();
@@ -1138,13 +1246,26 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       const bounds = card.getBoundingClientRect();
       const clamp = (n) => Math.min(38, Math.max(-38, n));
       wind = { x: event.clientX - bounds.left, y: event.clientY - bounds.top,
-        dx: clamp((event.clientX - origin.x) * 2), dy: clamp((event.clientY - origin.y) * 2), time: clock };
+        dx: clamp((event.clientX - origin.x) * 2), dy: clamp((event.clientY - origin.y) * 2), time: ambient };
     }, { passive: true });
     card.addEventListener('pointerleave', () => { windOrigin = null; });
 
+    openGift.addEventListener('click', (event) => {
+      if (opened) return;
+      opened = true;
+      paused = preference.matches;
+      clock = paused ? introEnd : 0;
+      rotation = startAngle + clock * .55;
+      openGift.hidden = true;
+      motion.hidden = false;
+      render();
+      updateMotion();
+      if (event.detail === 0) motion.focus({ preventScroll: true });
+    });
+
     let wishTimer;
-    document.querySelector('.replay').addEventListener('click', (event) => {
-      event.currentTarget.blur();
+    document.querySelector('.replay').addEventListener('click', () => {
+      opened = false;
       clock = 0;
       rotation = startAngle;
       holdUntil = 0;
@@ -1155,9 +1276,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       clearTimeout(wishTimer);
       hint.textContent = normalHint;
       hint.classList.remove('lit');
-      paused = false;
+      paused = preference.matches;
+      motion.hidden = true;
+      openGift.hidden = false;
       render();
       updateMotion();
+      openGift.focus({ preventScroll: true });
     });
     wish.addEventListener('click', () => {
       wishTime = clock - (paused ? .46 : 0);
@@ -1327,7 +1451,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     });
     preference.addEventListener('change', (event) => {
       paused = event.matches;
-      if (paused && clock < introEnd) {
+      if (paused && opened && clock < introEnd) {
         clock = introEnd;
         render();
       }
